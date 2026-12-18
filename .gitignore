@@ -1,0 +1,37 @@
+# Compiled binaries & test artifacts
+Regal.exe
+regal
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Runtime data, personal library & secrets
+regal_data.json
+regal_data.json.bak
+regal_data.json.tmp
+regal_data.json.corrupt-*
+regal_cache.json
+regal_cache.json.tmp
+regal.log
+ordner.txt
+positionen.json
+regal_covers/
+Bibliothek/
+
+# Local backups, archives & temp files
+_dev-archive/
+backup_*/
+*.bak
+*.tmp
+*.zip
+*.log
+
+# OS & editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

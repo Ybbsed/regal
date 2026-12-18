@@ -1,0 +1,3657 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Regal</title>
+<style>
+:root{
+  --bg:#09090b;
+  --surface:#111114;
+  --surface-2:#18181d;
+  --surface-3:#23232a;
+  --border:rgba(255,255,255,.075);
+  --border-strong:rgba(255,255,255,.15);
+  --text:#f4f4f6;
+  --text-2:#a1a1aa;
+  --text-3:#71717a;
+  --accent-rgb:232,232,238;
+  --accent:rgb(var(--accent-rgb));
+  --accent-ink:#09090b;
+  --radius:14px;
+  --sidebar-w:240px;
+  --player-h:82px;
+  color-scheme:dark;
+}
+[data-theme="light"]{
+  --bg:#f6f5f2;
+  --surface:#ffffff;
+  --surface-2:#efede8;
+  --surface-3:#e4e1da;
+  --border:rgba(15,15,20,.08);
+  --border-strong:rgba(15,15,20,.16);
+  --text:#121216;
+  --text-2:#52525b;
+  --text-3:#8a8a95;
+  --accent-ink:#ffffff;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--text);font:400 14px/1.5 "Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+img{display:block;max-width:100%}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(128,128,140,.22);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:rgba(128,128,140,.38)}
+
+/* Ambient dynamic stage */
+#ambient{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 75% 48% at 55% -12%, rgba(var(--accent-rgb),.18) 0%, transparent 70%);
+  transition:background .85s ease;
+}
+
+/* App Shell */
+.shell{position:relative;z-index:1;display:flex;min-height:100vh}
+
+/* Sidebar */
+aside.rail{
+  position:fixed;inset:0 auto 0 0;width:var(--sidebar-w);
+  background:color-mix(in srgb,var(--surface) 86%,transparent);
+  backdrop-filter:blur(24px);
+  border-right:1px solid var(--border);
+  padding:22px 14px 18px;
+  display:flex;flex-direction:column;gap:20px;z-index:20;
+}
+.brand{display:flex;align-items:center;gap:11px;padding:0 10px}
+.brand-mark{
+  width:30px;height:30px;border-radius:8px;background:var(--text);color:var(--bg);
+  display:grid;place-items:center;flex:none;
+}
+.brand-title{font:700 17px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.03em}
+.brand-sub{font-size:11px;color:var(--text-3);margin-top:2px}
+
+.nav-group{display:flex;flex-direction:column;gap:2px}
+.nav-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);padding:0 10px 6px}
+.nav-btn{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;
+  color:var(--text-2);font-weight:500;transition:background .15s,color .15s;text-align:left;width:100%;
+}
+.nav-btn svg{width:17px;height:17px;flex:none;opacity:.8}
+.nav-btn:hover{background:var(--surface-2);color:var(--text)}
+.nav-btn.active{background:var(--surface-3);color:var(--text);font-weight:600}
+.nav-btn.active svg{opacity:1;color:var(--accent)}
+.nav-count{margin-left:auto;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
+
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--border)}
+.sync-pill{
+  display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:11px;
+  background:var(--surface-2);border:1px solid var(--border);text-align:left;transition:border-color .15s,background .15s;
+}
+.sync-pill:hover{border-color:var(--border-strong);background:var(--surface-3)}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.16);flex:none}
+.sync-meta{min-width:0;flex:1}
+.sync-meta b{display:block;font-size:12px;font-weight:600;line-height:1.2}
+.sync-meta span{display:block;font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+
+/* Main Workspace */
+main.workspace{
+  flex:1;margin-left:var(--sidebar-w);padding:0 36px calc(var(--player-h) + 56px);min-width:0;
+}
+
+/* Sticky Topbar */
+.topbar{
+  position:sticky;top:0;z-index:15;
+  display:flex;align-items:center;gap:12px;
+  padding:16px 0;margin:0 -36px 8px;padding-inline:36px;
+  background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid transparent;transition:border-color .2s;
+}
+.topbar.scrolled{border-bottom-color:var(--border)}
+.search-wrap{position:relative;flex:1;max-width:440px}
+.search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--text-3);pointer-events:none}
+#search{
+  width:100%;height:38px;padding:0 42px 0 38px;border-radius:10px;
+  background:var(--surface);border:1px solid var(--border);outline:none;transition:border-color .15s,background .15s;
+}
+#search:focus{border-color:var(--border-strong);background:var(--surface-2)}
+.kbd{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  font-size:11px;color:var(--text-3);border:1px solid var(--border);border-radius:5px;padding:1px 6px;pointer-events:none;
+}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.icon-btn{
+  height:38px;min-width:38px;padding:0 11px;border-radius:10px;
+  background:var(--surface);border:1px solid var(--border);color:var(--text-2);
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:500;
+  transition:background .15s,color .15s,border-color .15s,transform .1s;
+}
+.icon-btn:hover{background:var(--surface-2);color:var(--text);border-color:var(--border-strong)}
+.icon-btn:active{transform:scale(.97)}
+.icon-btn svg{width:16px;height:16px}
+.btn-primary{
+  height:40px;padding:0 18px;border-radius:10px;
+  background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:13.5px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:filter .15s,transform .12s;
+}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-primary:active{transform:scale(.97)}
+.btn-primary svg{width:16px;height:16px}
+.btn-secondary{
+  height:40px;padding:0 16px;border-radius:10px;
+  background:var(--surface-2);border:1px solid var(--border);color:var(--text);font-weight:500;font-size:13.5px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,border-color .15s;
+}
+.btn-secondary:hover{background:var(--surface-3);border-color:var(--border-strong)}
+.btn-secondary svg{width:16px;height:16px}
+
+/* Hero Banner */
+.hero{
+  display:grid;grid-template-columns:auto 1fr;gap:32px;align-items:end;
+  padding:28px 30px;margin:14px 0 34px;border-radius:20px;
+  background:linear-gradient(135deg, color-mix(in srgb,var(--surface) 88%,rgba(var(--accent-rgb),.18)), var(--surface));
+  border:1px solid var(--border);position:relative;overflow:hidden;
+}
+.hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 85% 20%, rgba(var(--accent-rgb),.16), transparent 55%);
+}
+.hero-cover{width:168px;position:relative;z-index:1}
+.hero-cover.ebook{width:136px}
+.hero-info{position:relative;z-index:1;min-width:0;padding-bottom:2px}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;
+  text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px;
+}
+.hero h2{
+  margin:0 0 6px;font:700 clamp(24px,3.2vw,40px)/1.08 "Segoe UI Variable Display","Segoe UI",sans-serif;
+  letter-spacing:-.035em;
+}
+.hero-author{font-size:15px;color:var(--text-2);margin-bottom:14px}
+.hero-desc{
+  font-size:13.5px;color:var(--text-2);max-width:60ch;margin:0 0 18px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.hero-prog{display:flex;align-items:center;gap:12px;max-width:340px;margin-bottom:18px}
+.prog-track{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+[data-theme="light"] .prog-track{background:rgba(0,0,0,.1)}
+.prog-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.hero-prog span{font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* Section Headers & Filters */
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:28px 0 14px}
+.sec-head h3{margin:0;font:600 18px/1.2 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.02em}
+.sec-head .sub{font-size:12.5px;color:var(--text-3)}
+
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 20px}
+.pill{
+  height:32px;padding:0 13px;border-radius:99px;font-size:12.5px;font-weight:500;
+  background:var(--surface);border:1px solid var(--border);color:var(--text-2);transition:.15s;
+}
+.pill:hover{color:var(--text);border-color:var(--border-strong)}
+.pill.active{background:var(--text);color:var(--bg);border-color:transparent;font-weight:600}
+.sort-select{
+  margin-left:auto;height:32px;padding:0 12px;border-radius:9px;
+  background:var(--surface);border:1px solid var(--border);font-size:12.5px;color:var(--text-2);outline:none;cursor:pointer;
+}
+
+/* Shelf Rows & Grids */
+.row{
+  display:flex;gap:20px;overflow-x:auto;padding:4px 2px 14px;scroll-snap-type:x proximity;
+}
+.row .card{flex:none;width:162px;scroll-snap-align:start}
+.row .card.is-ebook{width:142px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:26px 20px;padding:4px 0}
+.grid.ebooks-grid{grid-template-columns:repeat(auto-fill,minmax(144px,1fr))}
+
+/* Book / Audiobook Cards */
+.card{display:flex;flex-direction:column;text-align:left;min-width:0;group:card;position:relative}
+.artwork{
+  position:relative;width:100%;overflow:hidden;
+  background:var(--surface-2);
+  box-shadow:0 8px 24px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.07);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease;
+}
+.artwork.square{aspect-ratio:1/1;border-radius:12px}
+.artwork.book{aspect-ratio:2/3;border-radius:4px 10px 10px 4px}
+.artwork.book::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:linear-gradient(90deg, rgba(0,0,0,.38) 0%, rgba(255,255,255,.16) 3.5%, rgba(0,0,0,.18) 6.5%, transparent 13%);
+}
+.card:hover .artwork{
+  transform:translateY(-5px);
+  box-shadow:0 18px 36px rgba(0,0,0,.44), inset 0 0 0 1px rgba(255,255,255,.16);
+}
+.artwork img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+
+/* Tasteful typographic fallback cover */
+.art-fallback{
+  position:absolute;inset:0;padding:16px 14px;display:flex;flex-direction:column;justify-content:space-between;
+  background:linear-gradient(155deg, hsl(var(--h) 22% 24%), hsl(var(--h) 24% 13%));
+  color:#f4f4f6;
+}
+.art-fallback::before{
+  content:"";position:absolute;inset:8px;border:1px solid rgba(255,255,255,.12);border-radius:4px;pointer-events:none;
+}
+.art-fallback .fb-title{
+  font:600 14px/1.25 Georgia,"Times New Roman",serif;
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;position:relative;z-index:1;
+}
+.art-fallback .fb-author{
+  font-size:11px;color:rgba(255,255,255,.62);text-transform:uppercase;letter-spacing:.06em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative;z-index:1;
+}
+
+.art-badge{
+  position:absolute;top:8px;right:8px;z-index:3;
+  font-size:10px;font-weight:700;letter-spacing:.05em;padding:3px 6px;border-radius:6px;
+  background:rgba(9,9,11,.74);color:#f4f4f6;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);
+}
+.art-paired{
+  position:absolute;top:8px;left:8px;z-index:3;
+  width:24px;height:24px;border-radius:7px;display:grid;place-items:center;
+  background:rgba(9,9,11,.74);color:#f4f4f6;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);
+}
+.art-paired svg{width:13px;height:13px}
+.art-play{
+  position:absolute;right:10px;bottom:10px;z-index:4;
+  width:38px;height:38px;border-radius:50%;
+  background:var(--accent);color:var(--accent-ink);
+  display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(6px) scale(.94);transition:.2s ease;
+}
+.card:hover .art-play{opacity:1;transform:translateY(0) scale(1)}
+.art-play svg{width:16px;height:16px}
+.art-prog{position:absolute;left:0;right:0;bottom:0;height:3.5px;background:rgba(0,0,0,.45);z-index:3}
+.art-prog i{display:block;height:100%;background:var(--accent)}
+
+.card-title{
+  margin-top:10px;font-size:13.5px;font-weight:600;line-height:1.3;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.card-sub{
+  margin-top:3px;font-size:12px;color:var(--text-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.card-meta{
+  margin-top:3px;font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums;
+  display:flex;align-items:center;gap:6px;
+}
+
+/* Series Cards */
+.series-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.series-card{
+  display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;
+  background:var(--surface);border:1px solid var(--border);text-align:left;transition:.18s;
+}
+.series-card:hover{background:var(--surface-2);border-color:var(--border-strong);transform:translateY(-2px)}
+.series-stack{position:relative;width:64px;height:78px;flex:none}
+.series-stack .s-cov{position:absolute;width:52px;height:76px;border-radius:6px;overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.series-stack .s-cov:nth-child(1){left:0;top:0;z-index:2}
+.series-stack .s-cov:nth-child(2){left:12px;top:3px;z-index:1;opacity:.65;transform:scale(.94)}
+.series-card b{display:block;font-size:14.5px;margin-bottom:3px}
+.series-card span{font-size:12px;color:var(--text-2)}
+
+/* Floating Bottom Player Dock */
+#dock{
+  position:fixed;left:calc(var(--sidebar-w) + 16px);right:16px;bottom:14px;z-index:30;
+  height:var(--player-h);border-radius:16px;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
+  backdrop-filter:blur(28px);
+  border:1px solid var(--border-strong);
+  box-shadow:0 16px 48px rgba(0,0,0,.45);
+  display:none;align-items:center;gap:18px;padding:0 18px;
+}
+#dock.visible{display:flex}
+.dock-info{display:flex;align-items:center;gap:12px;min-width:0;width:270px;cursor:pointer}
+.dock-art{width:52px;height:52px;border-radius:9px;overflow:hidden;flex:none;background:var(--surface-2)}
+.dock-text{min-width:0;flex:1}
+.dock-text b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock-text span{display:block;font-size:12px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.dock-center{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.controls{display:flex;align-items:center;gap:10px}
+.ctl{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--text-2);
+  transition:background .15s,color .15s,transform .1s;position:relative;
+}
+.ctl:hover{background:var(--surface-2);color:var(--text)}
+.ctl:active{transform:scale(.92)}
+.ctl svg{width:18px;height:18px}
+.ctl-play{
+  width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--accent-ink);
+  display:grid;place-items:center;transition:transform .12s,filter .15s;
+}
+.ctl-play:hover{filter:brightness(1.08)}
+.ctl-play:active{transform:scale(.94)}
+.ctl-play svg{width:18px;height:18px}
+
+.scrub-row{width:100%;max-width:560px;display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.scrub{
+  position:relative;flex:1;height:18px;display:flex;align-items:center;cursor:pointer;touch-action:none;
+}
+.scrub-bg{width:100%;height:4px;border-radius:99px;background:var(--surface-3);position:relative;overflow:hidden}
+.scrub-bar{height:100%;background:var(--accent);border-radius:99px;width:0%}
+.scrub-thumb{
+  position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--text);
+  transform:translate(-50%,-50%) scale(0);transition:transform .12s;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.4);
+}
+.scrub:hover .scrub-thumb,.scrub.dragging .scrub-thumb{transform:translate(-50%,-50%) scale(1)}
+
+.dock-right{display:flex;align-items:center;gap:6px;width:240px;justify-content:flex-end}
+.chip-btn{
+  height:30px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:600;
+  color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);
+  display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;transition:.15s;
+}
+.chip-btn:hover{color:var(--text);border-color:var(--border-strong)}
+.chip-btn.on{color:var(--accent);border-color:rgba(var(--accent-rgb),.45)}
+.chip-btn svg{width:14px;height:14px}
+
+/* Fullscreen Now Playing Overlay */
+#np{
+  position:fixed;inset:0;z-index:60;display:none;flex-direction:column;
+  background:var(--bg);overflow:auto;animation:fadeUp .24s ease-out;
+}
+#np.open{display:flex}
+#np-bg{
+  position:fixed;inset:-40px;z-index:-1;background:center/cover;filter:blur(70px) saturate(1.4);opacity:.26;
+}
+.np-top{display:flex;align-items:center;justify-content:space-between;padding:18px 24px}
+.np-body{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:8px 24px 36px;max-width:520px;width:100%;margin:0 auto;text-align:center;
+}
+.np-art{
+  width:min(310px,74vw);aspect-ratio:1/1;border-radius:18px;overflow:hidden;
+  box-shadow:0 28px 70px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.12);
+  margin-bottom:26px;transition:transform .35s cubic-bezier(.2,.8,.2,1);
+}
+.np-art.paused{transform:scale(.93)}
+.np-title{font:700 22px/1.2 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.025em;margin:0 0 4px}
+.np-author{font-size:14.5px;color:var(--text-2);margin-bottom:10px}
+.np-chap{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;
+  background:var(--surface-2);border:1px solid var(--border);font-size:12px;color:var(--text-2);margin-bottom:22px;max-width:100%;
+}
+.np-chap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-controls{display:flex;align-items:center;justify-content:center;gap:22px;margin:20px 0 24px}
+.np-controls .ctl{width:46px;height:46px}
+.np-controls .ctl svg{width:24px;height:24px}
+.np-controls .ctl-play{width:64px;height:64px}
+.np-controls .ctl-play svg{width:26px;height:26px}
+.np-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
+
+/* Slide-Over Detail Drawer */
+.backdrop{
+  position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);
+  display:none;justify-content:flex-end;
+}
+.backdrop.open{display:flex}
+.drawer{
+  width:min(490px,100%);height:100%;background:var(--surface);border-left:1px solid var(--border);
+  overflow-y:auto;padding:22px 26px 40px;animation:slideIn .24s cubic-bezier(.16,1,.3,1);
+  display:flex;flex-direction:column;gap:20px;
+}
+.drawer-head{display:flex;align-items:center;justify-content:space-between}
+.drawer-hero{display:flex;gap:20px;align-items:flex-start}
+.drawer-hero .artwork{width:132px;flex:none}
+.drawer-hero .artwork.book{width:116px}
+.drawer-hero h2{margin:0 0 4px;font:700 20px/1.2 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.025em}
+.drawer-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{font-size:11.5px;padding:3px 9px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2)}
+.drawer-desc{font-size:13.5px;line-height:1.6;color:var(--text-2);margin:0}
+
+/* BookBridge Sync Card */
+.bridge-card{
+  padding:14px 16px;border-radius:13px;
+  background:linear-gradient(135deg, rgba(var(--accent-rgb),.12), var(--surface-2));
+  border:1px solid rgba(var(--accent-rgb),.28);
+  display:flex;flex-direction:column;gap:10px;
+}
+.bridge-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px}
+.bridge-top b{display:flex;align-items:center;gap:6px;color:var(--accent)}
+
+/* Chapter / Track List */
+.drawer>*{flex-shrink:0}
+.list-box{display:flex;flex-direction:column;flex-shrink:0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.list-item{
+  display:flex;align-items:center;gap:12px;padding:10px 14px;text-align:left;width:100%;
+  border-bottom:1px solid var(--border);transition:background .12s;font-size:13px;
+}
+.list-item:last-child{border-bottom:0}
+.list-item:hover{background:var(--surface-2)}
+.list-item.playing{background:rgba(var(--accent-rgb),.12);color:var(--accent);font-weight:600}
+.list-item .num{font-size:11.5px;color:var(--text-3);min-width:28px;font-variant-numeric:tabular-nums;flex:none}
+.list-item .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-item .dur{font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+
+/* Modal (Settings / Sync / Edit) */
+.modal-bg{
+  position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.62);backdrop-filter:blur(8px);
+  display:none;align-items:center;justify-content:center;padding:16px;
+}
+.modal-bg.open{display:flex}
+.modal{
+  width:min(560px,100%);max-height:90vh;overflow-y:auto;
+  background:var(--surface);border:1px solid var(--border-strong);border-radius:18px;
+  padding:24px;display:flex;flex-direction:column;gap:18px;animation:fadeUp .2s ease-out;
+}
+.modal h3{margin:0;font:700 19px/1.2 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.02em}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;font-weight:600;color:var(--text-2)}
+.field input,.field textarea,.field select{
+  width:100%;padding:10px 12px;border-radius:10px;background:var(--surface-2);
+  border:1px solid var(--border);outline:none;transition:border-color .15s;
+}
+.field input:focus,.field textarea:focus{border-color:var(--border-strong)}
+.copy-box{
+  display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;
+  background:var(--bg);border:1px solid var(--border);font:12.5px ui-monospace,Consolas,monospace;
+}
+.copy-box span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy-box button{font-size:12px;font-family:inherit;color:var(--accent);font-weight:600;padding:4px 8px;border-radius:6px}
+.copy-box button:hover{background:var(--surface-2)}
+
+/* Dropzone Overlay */
+#drop-overlay{
+  position:fixed;inset:0;z-index:80;background:rgba(9,9,11,.84);backdrop-filter:blur(10px);
+  display:none;align-items:center;justify-content:center;padding:24px;
+}
+#drop-overlay.show{display:flex}
+.drop-box{
+  width:min(480px,100%);padding:48px 32px;border-radius:22px;text-align:center;
+  border:2px dashed var(--accent);background:var(--surface);
+}
+
+/* Toast */
+#toast{
+  position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(16px);z-index:90;
+  padding:10px 16px;border-radius:10px;background:var(--text);color:var(--bg);
+  font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 12px 30px rgba(0,0,0,.35);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.bb-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bb-row{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);min-width:0}
+.bb-row:hover{border-color:var(--border-strong)}
+.bb-thumb{width:42px;height:56px;border-radius:5px;object-fit:cover;background:var(--surface-3);flex:none;border:1px solid var(--border)}
+.bb-thumb.sq{height:42px}
+.bb-info{min-width:0;flex:1}
+.bb-info b{display:block;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bb-info .bb-sub{font-size:11.5px;color:var(--text-2);margin-top:2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bb-hint{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:2px 8px;border-radius:6px;background:rgba(var(--accent-rgb),.14);color:var(--accent);font-size:11px;font-weight:600}
+.bb-acts{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.bb-acts button{height:30px;padding:0 10px;font-size:11.5px;white-space:nowrap}
+.bb-pair{display:grid;grid-template-columns:1fr auto 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);min-width:0}
+.bb-side{display:flex;align-items:center;gap:9px;min-width:0}
+.bb-side-txt{min-width:0;flex:1}
+.bb-side-txt b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bb-side-txt span{display:block;font-size:11px;color:var(--text-2);margin-top:2px}
+@media(max-width:680px){.bb-pair{grid-template-columns:1fr}.bb-row{flex-wrap:wrap}.bb-acts{width:100%}}
+.path-box{padding:8px 11px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border);font:500 11.5px/1.4 ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--text-2);word-break:break-all;user-select:all}
+.dupe-group{padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.dupe-ghead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+.dupe-ghead b{font-size:13.5px;color:var(--text)}
+.dupe-reason{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--surface-3);color:var(--text-2)}
+.dupe-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);min-width:0;cursor:pointer;transition:border-color .15s,background .15s}
+.dupe-item.selected{border-color:rgba(220,38,38,.55);background:color-mix(in srgb,#ef4444 7%,var(--surface))}
+.dupe-chk{width:17px;height:17px;accent-color:#ef4444;flex:none;cursor:pointer}
+.dupe-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border)}
+.dupe-thumb{width:42px;height:56px;border-radius:5px;object-fit:cover;background:var(--surface-3);flex:none;border:1px solid var(--border)}
+.dupe-thumb.sq{height:42px}
+.dupe-meta{min-width:0;flex:1}
+.dupe-meta .d-title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dupe-meta .d-sub{font-size:11.5px;color:var(--text-2);margin-top:2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dupe-meta .d-path{font:500 11px/1.35 ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--text-3);margin-top:4px;word-break:break-all;user-select:all}
+.dupe-acts{display:flex;flex-direction:column;gap:6px;flex:none}
+.dupe-acts button{height:30px;padding:0 10px;font-size:11.5px;white-space:nowrap}
+.dupe-badge-prog{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;background:rgba(var(--accent-rgb),.16);color:var(--accent)}
+.btn-danger{height:30px;padding:0 10px;border-radius:8px;border:1px solid rgba(220,38,38,.45);background:rgba(220,38,38,.12);color:#ef4444;font-size:11.5px;font-weight:600}
+.btn-danger:hover{background:rgba(220,38,38,.22)}
+@media(max-width:640px){.dupe-item{flex-wrap:wrap}.dupe-acts{flex-direction:row;width:100%;justify-content:flex-end}}
+.lookup-box{margin:4px 0 6px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);display:flex;flex-direction:column;gap:10px}
+.lookup-bar{display:flex;gap:8px;flex-wrap:wrap}
+.lookup-bar input{flex:1;min-width:170px;height:36px;padding:0 11px;border-radius:9px;background:var(--surface);border:1px solid var(--border-strong);color:var(--text);font-size:13px}
+.lookup-bar select{height:36px;padding:0 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border-strong);color:var(--text);font-size:12.5px}
+.lookup-list{display:flex;flex-direction:column;gap:8px;max-height:310px;overflow-y:auto;padding-right:2px}
+.lookup-item{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--border);text-align:left;min-width:0}
+.lookup-item:hover{border-color:var(--border-strong)}
+.lookup-item.picked{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.lookup-thumb{width:46px;height:62px;border-radius:5px;object-fit:cover;background:var(--surface-3);flex:none;border:1px solid var(--border)}
+.lookup-thumb.sq{height:46px}
+.lookup-info{min-width:0;flex:1}
+.lookup-info b{display:block;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lookup-info span{display:block;font-size:11.5px;color:var(--text-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lookup-src{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--surface-3);color:var(--text-2);margin-top:4px}
+.batch-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);min-width:0}
+.batch-row input[type="checkbox"]{width:16px;height:16px;accent-color:var(--accent);flex:none;cursor:pointer}
+.batch-covers{display:flex;align-items:center;gap:5px;flex:none}
+.batch-covers img{width:40px;height:54px;border-radius:4px;object-fit:cover;background:var(--surface-3);border:1px solid var(--border)}
+.batch-diff{min-width:0;flex:1;font-size:12px;line-height:1.35}
+.batch-diff .old{color:var(--text-3);text-decoration:line-through;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.batch-diff .new{color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.batch-diff .sub{color:var(--text-2);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.modal.wide{width:96vw}}
+#toast.has-action{display:inline-flex;align-items:center;gap:12px;pointer-events:auto}
+.toast-act{padding:3px 10px;border-radius:6px;border:1px solid currentColor;font-size:12px;font-weight:700;background:color-mix(in srgb,currentColor 14%,transparent);white-space:nowrap}
+.toast-act:hover{background:color-mix(in srgb,currentColor 26%,transparent)}
+.bridge-card,.bridge-card>div{min-width:0;max-width:100%}
+.bridge-card select{min-width:0;width:100%;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#sync-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 12px;padding:11px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--accent);box-shadow:0 6px 20px rgba(0,0,0,.14)}
+#sync-banner[hidden]{display:none}
+#sync-banner .sb-txt{font-size:13px;line-height:1.35;color:var(--text)}
+#sync-banner .sb-txt b{color:var(--accent)}
+#sync-banner .sb-acts{display:flex;gap:8px;align-items:center}
+#sync-banner .btn-primary,#sync-banner .btn-secondary{height:32px;padding:0 12px;font-size:12.5px}
+.shelf-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-10px 0 18px}
+.speed-note{font-size:12px;color:var(--text-2);text-align:center}
+.speed-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+/* Mobile Bottom Nav */
+.mob-nav{
+  display:none;position:fixed;left:0;right:0;bottom:0;z-index:35;
+  background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(22px);
+  border-top:1px solid var(--border);padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+  justify-content:space-around;
+}
+.mob-nav button{
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;border-radius:10px;
+  font-size:10.5px;color:var(--text-3);font-weight:500;
+}
+.mob-nav button.active{color:var(--accent);font-weight:600}
+.mob-nav svg{width:20px;height:20px}
+
+/* Empty State */
+.empty{
+  padding:64px 24px;text-align:center;border:1px dashed var(--border-strong);border-radius:18px;margin-top:24px;
+}
+.empty h3{margin:0 0 8px;font-size:18px}
+.empty p{margin:0 0 20px;color:var(--text-2);max-width:44ch;margin-inline:auto}
+
+@keyframes slideIn{from{transform:translateX(100%)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}}
+
+@media(max-width:860px){
+  aside.rail{display:none}
+  main.workspace{margin-left:0;padding:0 16px 170px}
+  .topbar{margin:0 -16px 4px;padding:12px 16px}
+  .kbd{display:none}
+  .hero{grid-template-columns:108px 1fr;gap:16px;padding:18px;align-items:center}
+  .hero-cover,.hero-cover.ebook{width:108px}
+  .hero-desc{display:none}
+  .mob-nav{display:flex}
+  #dock{
+    left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));
+    height:64px;padding:0 12px;gap:10px;border-radius:14px;
+  }
+  .dock-info{width:auto;flex:1}
+  .dock-art{width:44px;height:44px}
+  .dock-center{flex:none}
+  .scrub-row,.dock-right,.ctl-skip-mob-hide{display:none}
+}
+.scrub-row{max-width:720px}
+.scrub-bg{height:6px}
+.mk{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--bg);z-index:1}
+.scrub[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:22px;left:clamp(110px,var(--x),calc(100% - 110px));transform:translateX(-50%);padding:5px 9px;border-radius:8px;background:var(--surface-3);color:var(--text);font-size:12px;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:5}
+.vol{display:flex;align-items:center;gap:4px}
+.vol input{width:90px;accent-color:var(--accent);cursor:pointer}
+@media (max-width:760px){.vol{display:none}}
+.ctl[hidden],.chip-btn[hidden]{display:none}
+#t-rem,#np-rem{cursor:pointer;white-space:nowrap}
+.vol-btn svg{width:16px;height:16px}
+#chapters{position:fixed;right:16px;bottom:112px;z-index:65;width:min(400px,calc(100vw - 32px));max-height:min(60vh,520px);overflow-y:auto;padding:6px;border-radius:16px;background:var(--surface-3);color:var(--text);box-shadow:0 18px 50px rgba(0,0,0,.4)}
+#chapters[hidden]{display:none}
+#chapters button{display:flex;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+#chapters button span:first-child{flex:1}
+#chapters button span:last-child{color:var(--text-3);font-variant-numeric:tabular-nums}
+#chapters button:hover{background:rgba(127,127,127,.14)}
+#chapters button.active{color:var(--accent);font-weight:600}
+@media (max-width:760px){#chapters{left:0;right:0;bottom:0;width:auto;max-height:70vh;border-radius:18px 18px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}}
+/* Skin Picker Modal */
+.skin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.skin-opt{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);text-align:left;width:100%;transition:border-color .15s,background .15s,transform .12s}
+.skin-opt:hover{border-color:var(--border-strong);background:var(--surface-3)}
+.skin-opt.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.skin-swatches{display:flex;align-items:center;flex:none}
+.skin-swatches i{width:17px;height:17px;border-radius:50%;border:1px solid rgba(128,128,128,.35);display:block}
+.skin-swatches i+i{margin-left:-5px}
+.skin-meta{min-width:0;flex:1}
+.skin-meta b{display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.25}
+.skin-meta span{display:block;font-size:11.5px;color:var(--text-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skin-badge{font-size:10px;padding:1px 5px;border-radius:4px;background:var(--surface-3);color:var(--text-2);font-weight:600}
+.skin-check{color:var(--accent);display:grid;place-items:center;width:18px;height:18px;flex:none}
+.skin-check svg{width:15px;height:15px}
+@media(max-width:600px){.btn-label{display:none}}
+</style>
+<link id="skin-css" rel="stylesheet">
+</head>
+<body>
+<div id="ambient"></div>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M4 4h4v16H4zm6 2h4v14h-4zm6-1.5 3.8.9-3.1 14.6-3.8-.9z"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">Regal</div>
+        <div class="brand-sub" id="i18n-brand-sub">Bibliothek &amp; Audio</div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label" id="i18n-nav-lib">Bibliothek</div>
+      <button class="nav-btn active" data-tab="home"></button>
+      <button class="nav-btn" data-tab="audio"></button>
+      <button class="nav-btn" data-tab="ebooks"></button>
+      <button class="nav-btn" data-tab="manga"></button>
+      <button class="nav-btn" data-tab="series"></button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label" id="i18n-nav-act">Aktionen</div>
+      <button class="nav-btn" id="btn-upload-side"></button>
+      <button class="nav-btn" id="btn-bridge-side"></button>
+      <button class="nav-btn" id="btn-skins-side"></button>
+      <button class="nav-btn" id="btn-settings-side"></button>
+    </div>
+
+    <div class="rail-foot">
+      <button class="sync-pill" id="btn-sync-pill">
+        <span class="sync-dot"></span>
+        <div class="sync-meta">
+          <b id="i18n-sync-title">Kindle &amp; Handy</b>
+          <span id="lan-label">Verbindungs-Infos</span>
+        </div>
+      </button>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar" id="topbar">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Titel, Autor oder Serie suchen…" autocomplete="off">
+        <span class="kbd">/</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-rescan" title="Bibliothek neu einlesen"></button>
+        <button class="icon-btn" id="btn-theme" title="Skins &amp; Design wählen"></button>
+        <button class="icon-btn" id="btn-settings-top" title="Einstellungen &amp; KOReader"></button>
+      </div>
+    </header>
+    <div id="sync-banner" hidden></div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<!-- Bottom Audio Dock -->
+<div id="dock">
+  <div class="dock-info" id="dock-open-np" title="Vollbild-Player öffnen">
+    <div class="dock-art" id="dock-art"></div>
+    <div class="dock-text">
+      <b id="dock-title">—</b>
+      <span id="dock-sub">—</span>
+    </div>
+  </div>
+
+  <div class="dock-center">
+    <div class="controls">
+      <button class="ctl ctl-skip-mob-hide" id="ctl-prev" title="Vorheriges Kapitel / Teil" hidden></button>
+      <button class="ctl ctl-skip-mob-hide" id="ctl-back" title="15s zurück"></button>
+      <button class="ctl-play" id="ctl-pp" title="Abspielen / Pause"></button>
+      <button class="ctl ctl-skip-mob-hide" id="ctl-fwd" title="30s vor"></button>
+      <button class="ctl ctl-skip-mob-hide" id="ctl-next" title="Nächstes Kapitel / Teil" hidden></button>
+    </div>
+    <div class="scrub-row">
+      <span id="t-cur">0:00</span>
+      <div class="scrub" id="dock-scrub"><div class="scrub-bg"><div class="scrub-bar" id="dock-bar"></div></div><div class="scrub-thumb" id="dock-thumb"></div></div>
+      <span id="t-rem">-0:00</span>
+    </div>
+  </div>
+
+  <div class="dock-right">
+    <div class="vol"><button class="chip-btn vol-btn" title="Stumm">🔊</button><input class="vol-range" type="range" min="0" max="1" step="0.02" aria-label="Lautstärke"></div>
+      <button class="chip-btn" id="ctl-list" title="Kapitel" aria-label="Kapitel" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+    <button class="chip-btn" id="ctl-speed" title="Geschwindigkeit">1.0×</button>
+    <button class="chip-btn" id="ctl-sleep" title="Sleep-Timer"></button>
+    <button class="chip-btn" id="ctl-bm" title="Lesezeichen setzen"></button>
+    <button class="ctl" id="ctl-expand" title="Vollbild öffnen"></button>
+  </div>
+</div>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="mob-nav" id="mob-nav"></nav>
+
+<!-- Fullscreen Now Playing -->
+<div id="np">
+  <div id="np-bg"></div>
+  <div class="np-top">
+    <button class="icon-btn" id="np-close"></button>
+    <span id="i18n-np-header" style="font-size:12px;font-weight:600;color:var(--text-2);letter-spacing:.06em;text-transform:uppercase">Aktuelle Wiedergabe</span>
+    <button class="icon-btn" id="np-info"></button>
+  </div>
+  <div class="np-body">
+    <div class="np-art" id="np-art"></div>
+    <h2 class="np-title" id="np-title"></h2>
+    <div class="np-author" id="np-author"></div>
+    <button class="np-chap" id="np-chap-btn"><span id="np-chap-label">Kapitel 1</span></button>
+    <div style="width:100%">
+      <div class="scrub" id="np-scrub" style="height:24px"><div class="scrub-bg" style="height:5px"><div class="scrub-bar" id="np-bar"></div></div><div class="scrub-thumb" id="np-thumb" style="width:14px;height:14px"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums;margin-top:2px">
+        <span id="np-cur">0:00</span>
+        <span id="np-rem">-0:00</span>
+      </div>
+    </div>
+    <div class="np-controls">
+      <button class="ctl" id="np-prev" title="Vorheriger Teil / Kapitel"></button>
+      <button class="ctl" id="np-back" title="15s zurück"></button>
+      <button class="ctl-play" id="np-pp"></button>
+      <button class="ctl" id="np-fwd" title="30s vor"></button>
+      <button class="ctl" id="np-next" title="Nächster Teil / Kapitel"></button>
+    </div>
+    <div class="np-tools">
+      <div class="vol"><button class="chip-btn vol-btn" title="Stumm">🔊</button><input class="vol-range" type="range" min="0" max="1" step="0.02" aria-label="Lautstärke"></div>
+      <button class="chip-btn" id="np-speed">1.0×</button>
+      <button class="chip-btn" id="np-sleep"></button>
+      <button class="chip-btn" id="np-bm"></button>
+      <button class="chip-btn" id="np-bridge" style="display:none"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Slide-Over Drawer -->
+<div id="chapters" hidden></div>
+<div class="backdrop" id="drawer-bg">
+  <div class="drawer" id="drawer"></div>
+</div>
+
+<!-- Modal (Settings / Sync / Edit / Sleep / Speed) -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal" id="modal"></div>
+</div>
+
+<!-- Drag & Drop Overlay -->
+<div id="drop-overlay">
+  <div class="drop-box">
+    <h3 id="i18n-drop-title" style="margin:0 0 8px">Dateien in Regal importieren</h3>
+    <p id="i18n-drop-desc" style="margin:0;color:var(--text-2)">EPUB, PDF, M4B, MP3, M4A oder FLAC einfach hier fallen lassen.</p>
+  </div>
+</div>
+
+<input type="file" id="file-picker" multiple accept=".epub,.pdf,.mobi,.azw3,.cbz,.cbr,.fb2,.mp3,.m4a,.m4b,.ogg,.opus,.flac" style="display:none">
+<input type="file" id="cover-picker" accept="image/*" style="display:none">
+<div id="toast"></div>
+
+<script>
+const ICONS = {
+  home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>`,
+  audio: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`,
+  ebooks: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+  series: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="6" height="16" rx="1.5"/><rect x="11" y="4" width="6" height="16" rx="1.5"/><path d="M19 6l2 13"/></svg>`,
+  manga: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 4.5v17M8 6h8M8 10h8M8 14h5"/></svg>`,
+  upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
+  folder: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`,
+  settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+  refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>`,
+  theme: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4.5A4.5 4.5 0 0 0 21 7.5 4.5 4.5 0 0 0 16.5 3z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/></svg>`,
+  play: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 5.25a1 1 0 0 1 1.5-.86l11 6.75a1 1 0 0 1 0 1.72l-11 6.75a1 1 0 0 1-1.5-.86z"/></svg>`,
+  pause: `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/></svg>`,
+  back15: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.2" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">15</text></svg>`,
+  fwd30: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.2" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">30</text></svg>`,
+  prev: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zm3.5 7 9.5 6.5v-13z"/></svg>`,
+  next: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM5 18.5 14.5 12 5 5.5z"/></svg>`,
+  moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+  bookmark: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
+  expand: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="18 15 12 9 6 15"/></svg>`,
+  down: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>`,
+  close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  link: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+  dl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>`,
+  info: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+  trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6m5 0V4h4v2"/></svg>`
+};
+
+const $ = id => document.getElementById(id);
+const audio = new Audio();
+audio.preload = "metadata";
+
+// ---------------- Internationalization (DE / EN) ----------------
+let lang = (() => {
+  try {
+    const saved = localStorage.getItem("regalLang");
+    if (saved === "de" || saved === "en") return saved;
+  } catch {}
+  return (navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
+})();
+const L = (de, en) => (lang === "de" ? de : en);
+
+function applyStaticI18n() {
+  document.documentElement.lang = lang;
+  const setText = (id, de, en) => { const e = $(id); if (e) e.textContent = L(de, en); };
+  const setTitle = (id, de, en) => { const e = $(id); if (e) e.title = L(de, en); };
+  setText("i18n-brand-sub", "Bibliothek & Audio", "Library & Audio");
+  setText("i18n-nav-lib", "Bibliothek", "Library");
+  setText("i18n-nav-act", "Aktionen", "Actions");
+  setText("i18n-sync-title", "Kindle & Handy", "Kindle & Phone");
+  setText("i18n-np-header", "Aktuelle Wiedergabe", "Now Playing");
+  setText("i18n-drop-title", "Dateien in Regal importieren", "Import files into Regal");
+  setText("i18n-drop-desc", "EPUB, PDF, M4B, MP3, M4A oder FLAC einfach hier fallen lassen.", "Drop EPUB, PDF, CBZ, M4B, MP3, M4A, or FLAC files anywhere here.");
+  const srch = $("search");
+  if (srch) srch.placeholder = L("Titel, Autor oder Serie suchen…", "Search title, author, or series…");
+  setTitle("btn-rescan", "Bibliothek neu einlesen", "Rescan library");
+  setTitle("btn-theme", "Skins & Design wählen", "Choose skins & design");
+  setTitle("btn-settings-top", "Einstellungen & KOReader", "Settings & KOReader");
+  setTitle("dock-open-np", "Vollbild-Player öffnen", "Open fullscreen player");
+  setTitle("ctl-prev", "Vorheriges Kapitel / Teil", "Previous chapter / part");
+  setTitle("ctl-back", "15s zurück", "Back 15s");
+  setTitle("ctl-pp", "Abspielen / Pause", "Play / Pause");
+  setTitle("ctl-fwd", "30s vor", "Forward 30s");
+  setTitle("ctl-next", "Nächstes Kapitel / Teil", "Next chapter / part");
+  setTitle("ctl-list", "Kapitel", "Chapters");
+  if ($("ctl-list")) $("ctl-list").setAttribute("aria-label", L("Kapitel", "Chapters"));
+  setTitle("ctl-speed", "Geschwindigkeit", "Playback speed");
+  setTitle("ctl-sleep", "Sleep-Timer", "Sleep timer");
+  setTitle("ctl-bm", "Lesezeichen setzen", "Add bookmark");
+  setTitle("ctl-expand", "Vollbild öffnen", "Open fullscreen");
+  setTitle("np-prev", "Vorheriger Teil / Kapitel", "Previous part / chapter");
+  setTitle("np-back", "15s zurück", "Back 15s");
+  setTitle("np-fwd", "30s vor", "Forward 30s");
+  setTitle("np-next", "Nächster Teil / Kapitel", "Next part / chapter");
+  for (const id of ["t-rem", "np-rem"]) setTitle(id, "Kapitel- oder Gesamtzeit anzeigen", "Toggle chapter or total remaining time");
+  document.querySelectorAll(".vol-btn").forEach(b => b.title = L("Stumm", "Mute"));
+  document.querySelectorAll(".vol-range").forEach(r => r.setAttribute("aria-label", L("Lautstärke", "Volume")));
+  if ($("np-bm")) $("np-bm").innerHTML = `${ICONS.bookmark}<span>${L("Lesezeichen", "Bookmark")}</span>`;
+}
+
+function setLang(next) {
+  lang = next === "de" ? "de" : "en";
+  try { localStorage.setItem("regalLang", lang); } catch {}
+  applyStaticI18n();
+  render();
+  updatePlayerUI();
+  updateSleepLabels();
+  if (drawerBookId) openDrawer(drawerBookId);
+}
+
+let S = { books: [], pos: {}, bookmarks: {}, kosync: {}, config: { folders: [], syncUser: "regal", hasSyncPass: true }, lanIP: "127.0.0.1" };
+let tab = "home";
+let filterStatus = "all"; // all, active, unread, finished
+let filterShelf = "all";
+let sortBy = "recent"; // recent, added, title, author
+let activeSeries = null;
+let curBook = null;
+let curTrack = 0;
+let defaultSpeed = +(localStorage.regalSpeed || 1);
+let speed = defaultSpeed;
+let undoPoint = null, undoSkipAnchor = null, undoSkipTimer = null;
+let speedSaveT = null;
+let lastPosStateAt = 0, lastMediaChap = -1;
+let lastSave = 0;
+const SAVE_EVERY = 25000;   // Positions-Update während der Wiedergabe (ms)
+let lastSent = null;        // zuletzt gesendete Position {id, track, time} (Duplikate vermeiden)
+let bookStartedAt = 0;      // Zeitpunkt des letzten startBook (für "frischer Start")
+let uiDirty = false;        // UI wurde im Hintergrund nicht aktualisiert
+let lastPosPoll = 0, posPolling = false;
+let seekSaveT = null;
+let sleepMode = null; // null | {end: ms} | {chapterEnd: true}
+let sleepTick = null;
+let drawerBookId = null;
+let coverUploadBookId = null;
+let coverColorCache = {};
+
+// ---------------- Helpers ----------------
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+const fileUrl = (b, i) => `/file/${b.id}/${i}/${encodeURIComponent(b.names[i])}`;
+const fmtTime = sec => {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  sec = Math.floor(sec);
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+};
+const fmtSize = bytes => {
+  if (!bytes) return "";
+  if (bytes >= 1e9) return (bytes / 1e9).toFixed(2) + " GB";
+  if (bytes >= 1e6) return (bytes / 1e6).toFixed(1) + " MB";
+  return Math.round(bytes / 1e3) + " KB";
+};
+const toast = (msg, action = null) => {
+  const t = $("toast");
+  t.replaceChildren();
+  t.classList.toggle("has-action", !!action);
+  if (action && action.label) {
+    t.append(el("span", "", msg));
+    const btn = el("button", "toast-act", action.label);
+    btn.onclick = () => { t.classList.remove("show"); action.onClick(); };
+    t.append(btn);
+  } else {
+    t.textContent = msg;
+  }
+  t.classList.add("show");
+  clearTimeout(t._to);
+  t._to = setTimeout(() => t.classList.remove("show"), action?.ms || 2400);
+};
+const bookById = id => S.books.find(b => b.id === id);
+
+// Versionierte Cover-URL: ändert sich mit jedem neuen Cover, kein 24h-Browser-Cache-Rückfall.
+const coverUrl = b => `/cover/${b.id}?v=${b.coverVersion || 1}`;
+
+// ---------------- Skins Engine ----------------
+const BASE_SKINS = [
+  { id: "modern-dark", name: "Modern Dark", desc: "Dark default theme with cover accent", descDe: "Dunkles Standard-Design mit Cover-Akzent", swatches: ["#09090b", "#18181d", "#e8e8ee"], themeColor: "#09090b", base: "dark", dynamicAccent: true, builtin: true },
+  { id: "modern-light", name: "Modern Light", nameDe: "Modern Hell", desc: "Light default theme with cover accent", descDe: "Helles Standard-Design mit Cover-Akzent", swatches: ["#f6f5f2", "#ffffff", "#121216"], themeColor: "#f6f5f2", base: "light", dynamicAccent: true, builtin: true }
+];
+let SKINS = [...BASE_SKINS];
+let activeSkin = "modern-dark";
+
+function skinAllowsDynamicAccent(id) {
+  const s = SKINS.find(x => x.id === id);
+  if (s) return !!s.dynamicAccent;
+  return id === "modern-dark" || id === "modern-light";
+}
+
+function applySkin(id, save = true) {
+  const known = SKINS.find(s => s.id === id);
+  const isBase = id === "modern-dark" || id === "modern-light";
+  activeSkin = id;
+  const link = $("skin-css");
+  if (isBase) link.removeAttribute("href");
+  else link.href = `/skins/${encodeURIComponent(id)}.css`;
+  document.documentElement.dataset.skin = id;
+  document.documentElement.dataset.theme = known ? known.base : (id === "modern-dark" ? "dark" : "light");
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme && known) metaTheme.setAttribute("content", known.themeColor);
+  if (save) { try { localStorage.setItem("regalSkin", id); } catch {} }
+  coverColorCache = {};
+  if (!skinAllowsDynamicAccent(id)) document.documentElement.style.removeProperty("--accent-rgb");
+  else if (curBook) extractCoverAccent(curBook);
+  else document.documentElement.style.removeProperty("--accent-rgb");
+}
+
+async function loadSkins() {
+  try {
+    const res = await fetch("/api/skins", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    SKINS = [...BASE_SKINS, ...(Array.isArray(data.skins) ? data.skins : [])];
+    if (!SKINS.some(s => s.id === activeSkin)) applySkin("modern-dark", true);
+    else applySkin(activeSkin, false);
+  } catch {}
+}
+
+function openSkinModal() {
+  const renderList = () => {
+    const m = $("modal");
+    m.replaceChildren();
+    const h = el("div", "drawer-head");
+    h.append(el("h3", "", "Skins & Design"), closeBtn(closeModal));
+    const grid = el("div", "skin-grid");
+    SKINS.forEach(s => {
+      const btn = el("button", `skin-opt ${activeSkin === s.id ? "active" : ""}`);
+      const sw = el("div", "skin-swatches");
+      (s.swatches || []).slice(0, 4).forEach(hex => { const dot = el("i"); dot.style.background = hex; sw.append(dot); });
+      const meta = el("div", "skin-meta");
+      const title = el("b", "", (lang === "de" && s.nameDe) ? s.nameDe : s.name);
+      if (s.custom) title.append(el("span", "skin-badge", L("Lokal", "Local")));
+      meta.append(title, el("span", "", (lang === "de" && s.descDe) ? s.descDe : (s.desc || "")));
+      const chk = el("span", "skin-check");
+      if (activeSkin === s.id) chk.innerHTML = ICONS.check;
+      btn.append(sw, meta, chk);
+      btn.onclick = () => { applySkin(s.id, true); if (s.dynamicAccent) render(); renderList(); toast(`Skin: ${s.name}`); };
+      grid.append(btn);
+    });
+    const hint = el("div", "", L("Tipp: Eigene .css-Dateien im Ordner skins/ neben Regal.exe erscheinen hier automatisch.", "Tip: Place custom .css files in the skins/ folder next to Regal to load them automatically."));
+    hint.style.cssText = "font-size:12px;color:var(--text-3);line-height:1.45";
+    m.append(h, grid, hint);
+  };
+  renderList();
+  $("modal-bg").classList.add("open");
+  loadSkins().then(() => { if ($("modal-bg").classList.contains("open")) renderList(); });
+}
+
+// Dynamic Color Extraction from Cover Artwork
+function extractCoverAccent(book) {
+  if (!skinAllowsDynamicAccent(activeSkin)) {
+    document.documentElement.style.removeProperty("--accent-rgb");
+    return;
+  }
+  if (!book || !book.hasCover) {
+    document.documentElement.style.setProperty("--accent-rgb", "228,228,234");
+    return;
+  }
+  const ckey = coverUrl(book);
+  if (coverColorCache[ckey]) {
+    document.documentElement.style.setProperty("--accent-rgb", coverColorCache[ckey]);
+    return;
+  }
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    if (!skinAllowsDynamicAccent(activeSkin)) return;
+    try {
+      const c = document.createElement("canvas");
+      c.width = 24; c.height = 24;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, 24, 24);
+      const data = ctx.getImageData(0, 0, 24, 24).data;
+      let bestScore = -1, best = [228, 228, 234];
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        const lum = (max + min) / 510;
+        const sat = max === 0 ? 0 : (max - min) / max;
+        if (lum < 0.22 || lum > 0.85) continue;
+        const score = sat * (1 - Math.abs(lum - 0.55));
+        if (score > bestScore) { bestScore = score; best = [r, g, b]; }
+      }
+      // Helligkeit für Dark-Mode-Lesbarkeit anheben
+      const isLight = document.documentElement.dataset.theme === "light";
+      const [r, g, b] = best.map(v => isLight ? Math.round(v * 0.72) : Math.min(245, Math.round(v * 0.78 + 56)));
+      const rgb = `${r},${g},${b}`;
+      coverColorCache[ckey] = rgb;
+      document.documentElement.style.setProperty("--accent-rgb", rgb);
+    } catch {}
+  };
+  img.src = ckey;
+}
+
+function buildArtwork(b, opts = {}) {
+  const wrap = el("div", `artwork ${b.audio ? "square" : "book"}`);
+  const fb = el("div", "art-fallback");
+  fb.style.setProperty("--h", parseInt(b.id.slice(0, 4), 16) % 360);
+  fb.append(el("span", "fb-title", b.title), el("span", "fb-author", b.author || b.format));
+  wrap.append(fb);
+
+  if (b.hasCover) {
+    const img = new Image();
+    img.loading = "lazy";
+    img.alt = "";
+    img.src = coverUrl(b);
+    img.onerror = () => img.remove();
+    wrap.append(img);
+  }
+  if (opts.badges) {
+    if (b.pairedId) {
+      const p = el("span", "art-paired");
+      p.title = b.audio ? L("Verknüpft mit E-Book (BookBridge)", "Linked with e-book (BookBridge)") : L("Verknüpft mit Hörbuch (BookBridge)", "Linked with audiobook (BookBridge)");
+      p.innerHTML = ICONS.link;
+      wrap.append(p);
+    }
+    if (b.manga) wrap.append(el("span", "art-badge", "MANGA"));
+    else if (!b.audio) wrap.append(el("span", "art-badge", b.format));
+    const pos = S.pos[b.id];
+    if (pos && pos.p > 0.005) {
+      const bar = el("div", "art-prog");
+      const fill = el("i");
+      fill.style.width = Math.min(100, Math.max(3, pos.p * 100)) + "%";
+      bar.append(fill);
+      wrap.append(bar);
+    }
+    if (b.audio) {
+      const playBtn = el("button", "art-play");
+      playBtn.innerHTML = (curBook && curBook.id === b.id && !audio.paused) ? ICONS.pause : ICONS.play;
+      playBtn.onclick = e => {
+        e.stopPropagation();
+        if (curBook && curBook.id === b.id) togglePlay();
+        else startBook(b);
+      };
+      wrap.append(playBtn);
+    }
+  }
+  return wrap;
+}
+
+function buildCard(b) {
+  const c = el("div", `card ${b.audio ? "is-audio" : "is-ebook"}`);
+  c.style.cursor = "pointer";
+  c.onclick = () => openDrawer(b.id);
+  const art = buildArtwork(b, { badges: true });
+  const title = el("div", "card-title", b.title);
+  const sub = el("div", "card-sub", b.manga ? (b.author || "Manga") : (b.author || (b.audio ? L("Hörbuch", "Audiobook") : "E-Book")));
+  const meta = el("div", "card-meta");
+  const pos = S.pos[b.id];
+  if (pos && pos.finished) meta.textContent = L("Fertig", "Finished");
+  else if (pos && pos.p > 0.005) meta.textContent = `${Math.round(pos.p * 100)} %` + (b.duration ? ` · ${fmtTime(b.duration * (1 - pos.p))} ${L("übrig", "left")}` : "");
+  else if (b.duration) meta.textContent = fmtTime(b.duration);
+  else if (b.manga) meta.textContent = `${b.names.length} ${b.names.length === 1 ? "Volume" : "Volumes"}`;
+  else if (b.audio && b.names.length > 1) meta.textContent = `${b.names.length} ${L("Teile", "parts")}`;
+  else meta.textContent = fmtSize(b.size);
+  c.append(art, title, sub, meta);
+  return c;
+}
+
+// ---------------- Rendering Views ----------------
+
+function renderNav() {
+  const audioCount = S.books.filter(b => b.audio).length;
+  const ebookCount = S.books.filter(b => !b.audio && !b.manga).length;
+  const mangaCount = S.books.filter(b => b.manga).length;
+  const seriesSet = new Set(S.books.map(b => b.series).filter(Boolean));
+  const navMap = {
+    home: [L("Start", "Home"), ICONS.home, ""],
+    audio: [L("Hörbücher", "Audiobooks"), ICONS.audio, audioCount || ""],
+    ebooks: ["E-Books", ICONS.ebooks, ebookCount || ""],
+    manga: ["Manga", ICONS.manga, mangaCount || ""],
+    series: [L("Serien", "Series"), ICONS.series, seriesSet.size || ""]
+  };
+  document.querySelectorAll(".rail .nav-btn[data-tab]").forEach(btn => {
+    const k = btn.dataset.tab, [label, icon, cnt] = navMap[k];
+    btn.classList.toggle("active", tab === k);
+    btn.innerHTML = `${icon}<span>${label}</span>${cnt !== "" ? `<span class="nav-count">${cnt}</span>` : ""}`;
+    btn.onclick = () => { tab = k; activeSeries = null; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  });
+
+  $("btn-upload-side").innerHTML = `${ICONS.upload}<span>${L("Dateien hinzufügen", "Add files")}</span>`;
+  $("btn-bridge-side").innerHTML = `${ICONS.link}<span>BookBridge</span>`;
+  $("btn-skins-side").innerHTML = `${ICONS.theme}<span>Skins &amp; Design</span>`;
+  $("btn-settings-side").innerHTML = `${ICONS.settings}<span>${L("Einstellungen", "Settings")}</span>`;
+  $("btn-rescan").innerHTML = ICONS.refresh;
+  $("btn-theme").innerHTML = `${ICONS.theme}<span class="btn-label">Skins</span>`;
+  $("btn-settings-top").innerHTML = ICONS.settings;
+  $("lan-label").textContent = `${S.lanIP}:8765`;
+
+  // Mobile Nav
+  const mob = $("mob-nav");
+  mob.replaceChildren();
+  [["home", L("Start", "Home"), ICONS.home], ["audio", L("Hörbücher", "Audio"), ICONS.audio], ["ebooks", L("Bücher", "Books"), ICONS.ebooks], ["manga", "Manga", ICONS.manga], ["series", L("Serien", "Series"), ICONS.series], ["sync", L("Setup", "Settings"), ICONS.settings]].forEach(([k, lbl, ic]) => {
+    const b = el("button", tab === k ? "active" : "");
+    b.innerHTML = `${ic}<span>${lbl}</span>`;
+    b.onclick = () => {
+      if (k === "sync") openSettingsModal();
+      else { tab = k; activeSeries = null; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    };
+    mob.append(b);
+  });
+}
+
+function getFilteredBooks(base) {
+  const q = $("search").value.trim().toLowerCase();
+  let list = base.filter(b => {
+    if (filterShelf !== "all" && b.shelf !== filterShelf) return false;
+    if (q && !(b.title + " " + b.author + " " + (b.series || "")).toLowerCase().includes(q)) return false;
+    const p = S.pos[b.id];
+    if (filterStatus === "active") return p && p.p > 0.005 && !p.finished;
+    if (filterStatus === "unread") return !p || p.p <= 0.005;
+    if (filterStatus === "finished") return p && p.finished;
+    return true;
+  });
+  list.sort((a, b) => {
+    if (sortBy === "recent") return ((S.pos[b.id]?.at || 0) - (S.pos[a.id]?.at || 0)) || (b.added - a.added);
+    if (sortBy === "added") return b.added - a.added;
+    if (sortBy === "author") return (a.author || "zzz").localeCompare(b.author || "zzz", lang) || a.title.localeCompare(b.title, lang);
+    return a.title.localeCompare(b.title, lang);
+  });
+  return list;
+}
+
+function renderShelf(title, items, subtitle) {
+  if (!items.length) return;
+  const head = el("div", "sec-head");
+  head.append(el("h3", "", title));
+  if (subtitle) head.append(el("span", "sub", subtitle));
+  const row = el("div", "row");
+  items.forEach(b => row.append(buildCard(b)));
+  $("view").append(head, row);
+}
+
+function getShelvesFor(base) {
+  const counts = {};
+  base.forEach(b => { if (b.shelf) counts[b.shelf] = (counts[b.shelf] || 0) + 1; });
+  return Object.keys(counts).sort((a, b) => a.localeCompare(b, lang)).map(name => ({ name, count: counts[name] }));
+}
+
+function renderToolbar(base = []) {
+  const frag = document.createDocumentFragment();
+  const bar = el("div", "toolbar");
+  [["all", L("Alle", "All")], ["active", L("Aktiv", "In progress")], ["unread", L("Ungestartet", "Not started")], ["finished", L("Fertig", "Finished")]].forEach(([k, lbl]) => {
+    const p = el("button", `pill ${filterStatus === k ? "active" : ""}`, lbl);
+    p.onclick = () => { filterStatus = k; render(); };
+    bar.append(p);
+  });
+  const sel = el("select", "sort-select");
+  [["recent", L("Zuletzt aktiv", "Recently active")], ["added", L("Neu hinzugefügt", "Recently added")], ["title", L("Titel A–Z", "Title A–Z")], ["author", L("Autor A–Z", "Author A–Z")]].forEach(([k, lbl]) => {
+    const o = el("option", "", lbl);
+    o.value = k; o.selected = sortBy === k;
+    sel.append(o);
+  });
+  sel.onchange = () => { sortBy = sel.value; render(); };
+  bar.append(sel);
+  frag.append(bar);
+  const shelves = getShelvesFor(base);
+  if (shelves.length > 1) {
+    const sb = el("div", "shelf-bar");
+    const allBtn = el("button", `pill ${filterShelf === "all" ? "active" : ""}`, `${L("Alle Ordner", "All folders")} (${base.length})`);
+    allBtn.onclick = () => { filterShelf = "all"; render(); };
+    sb.append(allBtn);
+    shelves.forEach(sh => {
+      const p = el("button", `pill ${filterShelf === sh.name ? "active" : ""}`, `${sh.name} (${sh.count})`);
+      p.onclick = () => { filterShelf = sh.name; render(); };
+      sb.append(p);
+    });
+    frag.append(sb);
+  }
+  return frag;
+}
+
+function render() {
+  renderNav();
+  const view = $("view");
+  view.replaceChildren();
+
+  if (!S.books.length) {
+    const em = el("div", "empty");
+    em.innerHTML = `<h3>${L("Deine Bibliothek ist noch leer", "Your library is empty")}</h3><p>${L("Ziehe EPUB-, M4B-, MP3- oder PDF-Dateien einfach direkt in dieses Fenster — oder hinterlege deine bestehenden Ordner in den Einstellungen.", "Drag and drop EPUB, M4B, MP3, CBZ, or PDF files right into this window — or configure your existing library folders in Settings.")}</p>`;
+    const actions = el("div", "");
+    actions.style.cssText = "display:flex;gap:10px;justify-content:center;flex-wrap:wrap";
+    const b1 = el("button", "btn-primary");
+    b1.innerHTML = `${ICONS.upload}<span>${L("Dateien importieren", "Import files")}</span>`;
+    b1.onclick = () => $("file-picker").click();
+    const b2 = el("button", "btn-secondary");
+    b2.innerHTML = `${ICONS.settings}<span>${L("Ordner konfigurieren", "Configure folders")}</span>`;
+    b2.onclick = openSettingsModal;
+    actions.append(b1, b2);
+    em.append(actions);
+    view.append(em);
+    return;
+  }
+
+  const q = $("search").value.trim();
+
+  // Suche überschreibt Home-Ansicht direkt
+  if (q) {
+    const res = getFilteredBooks(S.books);
+    const head = el("div", "sec-head");
+    head.append(el("h3", "", L("Suchergebnisse", "Search results")), el("span", "sub", L(`${res.length} Treffer für „${q}“`, `${res.length} results for "${q}"`)));
+    view.append(head);
+    const g = el("div", "grid");
+    res.forEach(b => g.append(buildCard(b)));
+    view.append(g);
+    return;
+  }
+
+  if (tab === "home") {
+    const active = S.books.filter(b => S.pos[b.id] && S.pos[b.id].p > 0.005 && !S.pos[b.id].finished)
+      .sort((a, b) => S.pos[b.id].at - S.pos[a.id].at);
+    const recent = [...S.books].sort((a, b) => b.added - a.added);
+    const featured = curBook || active[0] || recent[0];
+
+    if (featured) {
+      if (!curBook) extractCoverAccent(featured);
+      const hero = el("section", "hero");
+      const covWrap = el("div", `hero-cover ${featured.audio ? "" : "ebook"}`);
+      covWrap.append(buildArtwork(featured));
+      const info = el("div", "hero-info");
+      const pos = S.pos[featured.id];
+      const eyebrow = el("div", "eyebrow",
+        curBook && curBook.id === featured.id ? L("Läuft gerade", "Now playing") :
+        pos && pos.source ? `${L("Synchronisiert", "Synced")} · ${pos.source}` :
+        pos && pos.p > 0 ? (featured.audio ? L("Weiterhören", "Continue listening") : L("Weiterlesen", "Continue reading")) : L("Neu in deinem Regal", "New on your shelf")
+      );
+      info.append(eyebrow, el("h2", "", featured.title), el("div", "hero-author", featured.author || featured.format));
+      if (featured.description) info.append(el("p", "hero-desc", featured.description));
+      if (pos && pos.p > 0.005) {
+        const pr = el("div", "hero-prog");
+        const tr = el("div", "prog-track"), fl = el("div", "prog-fill");
+        fl.style.width = Math.min(100, pos.p * 100) + "%";
+        tr.append(fl);
+        pr.append(tr, el("span", "", `${Math.round(pos.p * 100)} %`));
+        info.append(pr);
+      }
+      const acts = el("div", "hero-actions");
+      const primary = el("button", "btn-primary");
+      if (featured.manga) {
+        primary.innerHTML = `${ICONS.ebooks}<span>${L("Manga öffnen", "Open manga")}</span>`;
+        primary.onclick = () => openDrawer(featured.id);
+      } else if (featured.audio) {
+        const playingThis = curBook && curBook.id === featured.id && !audio.paused;
+        primary.innerHTML = `${playingThis ? ICONS.pause : ICONS.play}<span>${playingThis ? L("Pausieren", "Pause") : pos ? L("Weiterhören", "Continue") : L("Abspielen", "Play")}</span>`;
+        primary.onclick = () => curBook && curBook.id === featured.id ? togglePlay() : startBook(featured);
+      } else {
+        primary.innerHTML = `${ICONS.dl}<span>${L("E-Book laden", "Download e-book")}</span>`;
+        primary.onclick = () => location.href = fileUrl(featured, 0) + "?dl";
+      }
+      const det = el("button", "btn-secondary");
+      det.innerHTML = `${ICONS.info}<span>Details</span>`;
+      det.onclick = () => openDrawer(featured.id);
+      acts.append(primary, det);
+      info.append(acts);
+      hero.append(covWrap, info);
+      view.append(hero);
+    }
+
+    renderShelf(L("Weitermachen", "Continue"), active, `${active.length} ${L("aktiv", "active")}`);
+    renderShelf(L("Neu hinzugefügt", "Recently added"), recent.slice(0, 18));
+    renderShelf(L("Hörbücher", "Audiobooks"), S.books.filter(b => b.audio).slice(0, 18));
+    renderShelf("Manga", S.books.filter(b => b.manga).slice(0, 18));
+    renderShelf(L("E-Books für KOReader", "E-Books for KOReader"), S.books.filter(b => !b.audio && !b.manga).slice(0, 18));
+    return;
+  }
+
+  if (tab === "audio" || tab === "ebooks") {
+    const isAudio = tab === "audio";
+    const base = S.books.filter(b => isAudio ? b.audio : (!b.audio && !b.manga));
+    if (filterShelf !== "all" && !base.some(b => b.shelf === filterShelf)) filterShelf = "all";
+    const list = getFilteredBooks(base);
+    const head = el("div", "sec-head");
+    head.append(el("h3", "", isAudio ? L("Hörbücher", "Audiobooks") : "E-Books"), el("span", "sub", L(`${list.length} von ${base.length}`, `${list.length} of ${base.length}`)));
+    view.append(head, renderToolbar(base));
+    const g = el("div", `grid ${isAudio ? "" : "ebooks-grid"}`);
+    list.forEach(b => g.append(buildCard(b)));
+    view.append(g);
+    return;
+  }
+
+  if (tab === "manga") {
+    const base = S.books.filter(b => b.manga);
+    if (filterShelf !== "all" && !base.some(b => b.shelf === filterShelf)) filterShelf = "all";
+    const list = getFilteredBooks(base);
+    const head = el("div", "sec-head");
+    head.append(el("h3", "", "Manga"), el("span", "sub", `${list.length} ${L("Werke", "series")} · ${base.reduce((n, b) => n + b.names.length, 0)} volumes`));
+    view.append(head, renderToolbar(base));
+    if (!list.length) {
+      const empty = el("div", "empty");
+      empty.innerHTML = `<h3>${L("Noch keine Mangas gefunden", "No manga found yet")}</h3><p>${L("Lege jeden Manga in einen eigenen Unterordner innerhalb eines konfigurierten Bibliotheksordners. Alle CBZ-Dateien dieses Ordners werden automatisch zu einem Manga zusammengefasst.", "Place each manga series in its own subfolder inside a configured library directory. All CBZ/CBR volumes in that folder are grouped automatically.")}</p>`;
+      view.append(empty);
+      return;
+    }
+    const g = el("div", "grid ebooks-grid");
+    list.forEach(b => g.append(buildCard(b)));
+    view.append(g);
+    return;
+  }
+
+  if (tab === "series") {
+    if (activeSeries) {
+      const back = el("button", "btn-secondary", L("← Alle Serien", "← All series"));
+      back.style.marginTop = "12px";
+      back.onclick = () => { activeSeries = null; render(); };
+      const items = S.books.filter(b => b.series === activeSeries)
+        .sort((a, b) => (parseFloat(a.seriesIndex) || 999) - (parseFloat(b.seriesIndex) || 999));
+      const head = el("div", "sec-head");
+      head.append(el("h3", "", activeSeries), el("span", "sub", `${items.length} ${L("Titel", "titles")}`));
+      const g = el("div", "grid");
+      items.forEach(b => g.append(buildCard(b)));
+      view.append(back, head, g);
+      return;
+    }
+    const groups = {};
+    S.books.forEach(b => {
+      if (!b.series) return;
+      (groups[b.series] ||= []).push(b);
+    });
+    const names = Object.keys(groups).sort((a, b) => a.localeCompare(b, lang));
+    const head = el("div", "sec-head");
+    head.append(el("h3", "", L("Serien & Reihen", "Series & Collections")), el("span", "sub", `${names.length} ${L("Serien", "series")}`));
+    view.append(head);
+    if (!names.length) {
+      const em = el("div", "empty");
+      em.innerHTML = `<h3>${L("Noch keine Serien erkannt", "No series detected yet")}</h3><p>${L("Serien werden automatisch aus EPUB-Metadaten (Calibre / EPUB 3) gelesen oder können im Detail-Menü eines Buches gepflegt werden.", "Series are detected automatically from EPUB metadata (Calibre / EPUB 3) or can be edited in any book's detail drawer.")}</p>`;
+      view.append(em);
+      return;
+    }
+    const sg = el("div", "series-grid");
+    names.forEach(name => {
+      const arr = groups[name];
+      const sc = el("button", "series-card");
+      sc.onclick = () => { activeSeries = name; render(); };
+      const st = el("div", "series-stack");
+      arr.slice(0, 2).forEach(b => {
+        const w = el("div", "s-cov");
+        w.append(buildArtwork(b));
+        st.append(w);
+      });
+      const txt = el("div");
+      txt.append(el("b", "", name), el("span", "", `${arr.length} ${arr.length === 1 ? L("Band", "book") : L("Bände", "books")} · ${arr[0].author || ""}`));
+      sc.append(st, txt);
+      sg.append(sc);
+    });
+    view.append(sg);
+  }
+}
+
+// ---------------- Audio Engine & BookBridge ----------------
+
+function bookDurations(b) {
+  if (!b || !b.names || b.names.length < 2) return null;
+  if (b.fileDurations && b.fileDurations.length === b.names.length && b.fileDurations.every(x => x > 0)) return b.fileDurations;
+  const cached = trackDurs[b.id];
+  return cached && cached.length === b.names.length ? cached : null;
+}
+
+function effectiveSpeed(b) {
+  return (b && b.speed >= 0.5 && b.speed <= 3.0) ? b.speed : defaultSpeed;
+}
+
+function snapshotPos() {
+  if (!curBook || !Number.isFinite(audio.currentTime)) return null;
+  const tl = timeline(curBook);
+  return { bookId: curBook.id, track: curTrack, time: audio.currentTime, bookSec: tl ? bookTime(tl) : audio.currentTime };
+}
+
+function offerUndo(msg, prev) {
+  if (!prev || !curBook || prev.bookId !== curBook.id) { toast(msg); return; }
+  const now = snapshotPos();
+  if (now && now.track === prev.track && Math.abs(now.time - prev.time) < 5) return;
+  undoPoint = prev;
+  toast(msg, { label: L("Rückgängig", "Undo"), onClick: undoLastSeek, ms: 6500 });
+}
+
+function undoLastSeek() {
+  if (!undoPoint || !curBook || undoPoint.bookId !== curBook.id) return;
+  const target = undoPoint, current = snapshotPos();
+  undoPoint = current;
+  if (target.track === curTrack && audio.readyState >= 1) {
+    audio.currentTime = target.time;
+    updateScrubBars();
+    updatePositionState();
+    savePosition(true);
+  } else {
+    startBook(curBook, target.track, target.time, null, { autoplay: !audio.paused, skipSave: true });
+  }
+  toast(L(`Zurück auf ${fmtTime(target.bookSec)}`, `Restored to ${fmtTime(target.bookSec)}`), current ? { label: L("Wiederholen", "Redo"), onClick: undoLastSeek, ms: 4500 } : null);
+}
+
+function computeOverallProgress(b, trackIdx, trackTime, trackDur) {
+  if (!b.names || b.names.length <= 1) {
+    const d = trackDur || b.duration || 1;
+    return Math.min(1, Math.max(0, trackTime / d));
+  }
+  const durs = bookDurations(b);
+  if (durs) {
+    const total = durs.reduce((a, x) => a + x, 0) || 1;
+    let before = 0;
+    for (let i = 0; i < trackIdx; i++) before += durs[i];
+    return Math.min(1, Math.max(0, (before + Math.max(0, trackTime)) / total));
+  }
+  const sizes = b.fileSizes && b.fileSizes.length === b.names.length ? b.fileSizes : b.names.map(() => 1);
+  const total = sizes.reduce((a, x) => a + x, 0) || 1;
+  let before = 0;
+  for (let i = 0; i < trackIdx; i++) before += sizes[i];
+  const frac = trackDur > 0 ? Math.min(1, trackTime / trackDur) : 0;
+  return Math.min(1, Math.max(0, (before + sizes[trackIdx] * frac) / total));
+}
+
+function jumpToPercentage(b, p) {
+  p = Math.min(0.995, Math.max(0, p));
+  const prev = curBook && curBook.id === b.id ? snapshotPos() : null;
+  if (!b.names || b.names.length <= 1) {
+    if (curBook && curBook.id === b.id && Number.isFinite(audio.duration) && audio.duration > 0) {
+      audio.currentTime = audio.duration * p;
+      updateScrubBars();
+      updatePositionState();
+      savePosition(true);
+      offerUndo(L(`Auf ${Math.round(p * 100)} % gesprungen`, `Jumped to ${Math.round(p * 100)}%`), prev);
+    } else {
+      startBook(b, 0, null, p);
+    }
+    return;
+  }
+  const durs = bookDurations(b);
+  if (durs) {
+    const total = durs.reduce((a, x) => a + x, 0) || 1;
+    let targetSec = total * p, acc = 0, tIdx = 0, off = 0;
+    for (let i = 0; i < durs.length; i++) {
+      if (acc + durs[i] >= targetSec || i === durs.length - 1) { tIdx = i; off = Math.max(0, targetSec - acc); break; }
+      acc += durs[i];
+    }
+    startBook(b, tIdx, off, null);
+    if (prev) offerUndo(L(`Auf ${Math.round(p * 100)} % gesprungen`, `Jumped to ${Math.round(p * 100)}%`), prev);
+    return;
+  }
+  const sizes = b.fileSizes && b.fileSizes.length === b.names.length ? b.fileSizes : b.names.map(() => 1);
+  const total = sizes.reduce((a, x) => a + x, 0) || 1;
+  let targetBytes = total * p, acc = 0, tIdx = 0, frac = 0;
+  for (let i = 0; i < sizes.length; i++) {
+    if (acc + sizes[i] >= targetBytes || i === sizes.length - 1) { tIdx = i; frac = sizes[i] > 0 ? (targetBytes - acc) / sizes[i] : 0; break; }
+    acc += sizes[i];
+  }
+  startBook(b, tIdx, null, frac);
+  if (prev) offerUndo(L(`Auf ${Math.round(p * 100)} % gesprungen`, `Jumped to ${Math.round(p * 100)}%`), prev);
+}
+
+function activeChapterFor(b, t) {
+  if (!b || !b.chapters || !b.chapters.length) return null;
+  let idx = 0;
+  for (let i = 0; i < b.chapters.length; i++) {
+    if (t >= b.chapters[i].start - 0.3) idx = i;
+    else break;
+  }
+  return { index: idx, chapter: b.chapters[idx], next: b.chapters[idx + 1] || null };
+}
+
+function startBook(b, trackIdx = null, startTime = null, startFraction = null, opts = {}) {
+  const autoplay = opts.autoplay !== false;
+  if (curBook && !opts.skipSave) savePosition(true);
+  const resumeFromSaved = trackIdx == null && startTime == null && startFraction == null;
+  if (curBook && curBook.id !== b.id) { undoPoint = null; hideSyncBanner(); }
+  curBook = b;
+  speed = effectiveSpeed(b);
+  lastMediaChap = -1;
+  bookStartedAt = Date.now();
+  extractCoverAccent(b);
+  const p = S.pos[b.id];
+  curTrack = trackIdx != null ? trackIdx : (p && p.track < b.names.length ? p.track : 0);
+  const targetSec = startTime != null ? startTime : (trackIdx == null && p ? p.time : 0);
+
+  audio.src = fileUrl(b, curTrack);
+  loadDurs(b);
+  pausedAt = 0;
+  audio.onloadedmetadata = () => {
+    if (startFraction != null && isFinite(audio.duration)) {
+      audio.currentTime = audio.duration * startFraction;
+    } else if (targetSec > 0 && targetSec < (audio.duration || Infinity)) {
+      audio.currentTime = targetSec;
+    }
+    audio.playbackRate = speed;
+    // Dauer für Single-File-Hörbücher nachmelden falls Server sie nicht hatte
+    if (b.names.length === 1 && isFinite(audio.duration) && !b.duration) {
+      b.duration = audio.duration;
+      fetch(`/api/meta/${b.id}`, { method: "POST", body: JSON.stringify({ duration: audio.duration }) });
+    }
+    updatePlayerUI();
+    updateMediaSession();
+  };
+  if (autoplay) audio.play().catch(() => {});
+  $("dock").classList.add("visible");
+  updatePlayerUI();
+  updateMediaSession();
+  // Hat ein anderes Gerät inzwischen weitergehört? Nicht blockierend prüfen
+  // (play() bleibt im Klick-Kontext, wichtig für iOS).
+  if (resumeFromSaved) syncRemotePositions(true);
+}
+
+function togglePlay() {
+  if (!curBook) return;
+  if (audio.paused) audio.play().catch(() => {});
+  else audio.pause();
+}
+
+// C2: relativer Sprung; springt nie auf 0, solange die Dauer noch unbekannt ist.
+function skipBy(sec) {
+  if (!curBook) return;
+  if (!undoSkipAnchor || undoSkipAnchor.bookId !== curBook.id) undoSkipAnchor = snapshotPos();
+  clearTimeout(undoSkipTimer);
+  undoSkipTimer = setTimeout(() => { undoSkipAnchor = null; }, 2500);
+  const t = audio.currentTime, d = audio.duration;
+  if (sec < 0) audio.currentTime = Math.max(0, t + sec);
+  else {
+    if (!Number.isFinite(d) || d <= 0) return;
+    audio.currentTime = Math.min(d, t + sec);
+  }
+  if (undoSkipAnchor) undoPoint = undoSkipAnchor;
+  updateScrubBars();
+  updatePositionState();
+}
+
+// force: Drosselung ignorieren. useBeacon: beim Verlassen der Seite (sendBeacon/keepalive).
+function savePosition(force = false, useBeacon = false) {
+  if (!curBook || !isFinite(audio.currentTime)) return;
+  if (!force && Date.now() - lastSave < SAVE_EVERY) return;
+  const t = audio.currentTime;
+  // Unverändert seit dem letzten Senden (z. B. pause -> visibilitychange -> pagehide)? Nichts doppelt senden.
+  if (lastSent && lastSent.id === curBook.id && lastSent.track === curTrack && Math.abs(lastSent.time - t) < 0.01) return;
+  lastSave = Date.now();
+  const p = computeOverallProgress(curBook, curTrack, t, audio.duration);
+  const posObj = {
+    track: curTrack,
+    time: t,
+    p,
+    at: Date.now(),
+    finished: p >= 0.985,
+    source: /Android|iPhone|iPad/i.test(navigator.userAgent) ? L("Handy", "Phone") : "PC"
+  };
+  S.pos[curBook.id] = posObj;
+  lastSent = { id: curBook.id, track: curTrack, time: t };
+  const url = `/api/pos/${curBook.id}`;
+  const body = JSON.stringify(posObj);
+  if (useBeacon && navigator.sendBeacon) {
+    try {
+      if (navigator.sendBeacon(url, new Blob([body], { type: "application/json" }))) return;
+    } catch {}
+  }
+  fetch(url, { method: "POST", body, keepalive: true, headers: { "Content-Type": "application/json" } }).catch(() => {});
+}
+
+// ---- C5: Fortschritt anderer Geräte übernehmen ----
+// Führt entfernte Positionen in S.pos zusammen (neueres "at" gewinnt). Liefert
+// { adopt: Eintrag für das laufende Buch oder null, changed: ob andere Bücher betroffen sind }.
+function mergePositions(remote) {
+  const merged = { ...remote };
+  let changed = false;
+  for (const [id, lp] of Object.entries(S.pos)) {
+    const rp = remote[id];
+    if (!rp || (lp.at || 0) > (rp.at || 0)) merged[id] = lp; // lokal neuer oder noch nicht gesendet
+  }
+  let adopt = null;
+  for (const [id, rp] of Object.entries(remote)) {
+    const lp = S.pos[id];
+    if (lp && (rp.at || 0) <= (lp.at || 0)) continue;
+    if (curBook && curBook.id === id) adopt = rp;
+    else changed = true;
+  }
+  S.pos = merged;
+  return { adopt, changed };
+}
+
+function hideSyncBanner() {
+  const elB = $("sync-banner");
+  if (elB) { elB.hidden = true; elB.replaceChildren(); }
+}
+
+function showSyncBanner(rp) {
+  const box = $("sync-banner");
+  if (!box || !curBook) return;
+  box.replaceChildren();
+  const tl = timeline(curBook);
+  const remoteSec = (tl && curBook.names.length > 1 && tl.parts[rp.track] ? tl.parts[rp.track].start : 0) + (rp.time || 0);
+  const pct = rp.p > 0 ? ` (${Math.round(rp.p * 100)} %)` : "";
+  const txt = el("div", "sb-txt");
+  txt.append(document.createTextNode(L("Neuer Stand von ", "New progress from ")), el("b", "", rp.source || L("anderem Gerät", "another device")), document.createTextNode(`: ${fmtTime(remoteSec)}${pct}`));
+  const acts = el("div", "sb-acts");
+  const applyBtn = el("button", "btn-primary", L("Übernehmen", "Apply"));
+  applyBtn.onclick = () => { hideSyncBanner(); applyRemoteNow(rp); };
+  const ignoreBtn = el("button", "btn-secondary", L("Ignorieren", "Ignore"));
+  ignoreBtn.onclick = () => {
+    hideSyncBanner();
+    if (curBook && S.pos[curBook.id]) S.pos[curBook.id].at = Math.max(Date.now(), (rp.at || 0) + 1);
+  };
+  acts.append(applyBtn, ignoreBtn);
+  box.append(txt, acts);
+  box.hidden = false;
+}
+
+function applyRemoteNow(rp) {
+  if (!curBook) return;
+  const prev = snapshotPos();
+  const sameTrack = rp.track === curTrack;
+  lastSent = { id: curBook.id, track: rp.track, time: rp.time };
+  if (sameTrack && audio.readyState >= 1) {
+    audio.currentTime = rp.time;
+    updateScrubBars();
+    updatePositionState();
+  } else {
+    startBook(curBook, rp.track, rp.time, null, { autoplay: !audio.paused, skipSave: true });
+  }
+  offerUndo(L(`Stand von ${rp.source || "anderem Gerät"} übernommen`, `Synced progress from ${rp.source || "another device"}`), prev);
+}
+
+function adoptForCurrent(rp) {
+  if (!curBook) return;
+  const sameTrack = rp.track === curTrack;
+  if (sameTrack && audio.readyState >= 1 && Math.abs(rp.time - audio.currentTime) <= 5) return;
+  const fresh = Date.now() - bookStartedAt < 4000;
+  if (!audio.paused && !fresh) { showSyncBanner(rp); return; }
+  hideSyncBanner();
+  applyRemoteNow(rp);
+}
+
+// Holt nur die Positionen (klein), wenn die App wieder sichtbar wird oder ein Buch startet.
+async function syncRemotePositions(force = false) {
+  if (posPolling || (!force && Date.now() - lastPosPoll < 5000)) return;
+  posPolling = true;
+  lastPosPoll = Date.now();
+  try {
+    const res = await fetch("/api/pos", { cache: "no-store" });
+    if (!res.ok) return;
+    const { adopt, changed } = mergePositions((await res.json()).pos || {});
+    if (adopt) adoptForCurrent(adopt);
+    if (changed && !document.hidden) render();
+  } catch {} finally { posPolling = false; }
+}
+
+function updatePositionState() {
+  if (!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState || !curBook) return;
+  const d = audio.duration, t = audio.currentTime;
+  if (!Number.isFinite(d) || d <= 0 || !Number.isFinite(t)) return;
+  lastPosStateAt = Date.now();
+  try {
+    navigator.mediaSession.setPositionState({ duration: d, playbackRate: audio.playbackRate || 1, position: Math.min(d, Math.max(0, t)) });
+  } catch {}
+}
+
+function updateMediaSession() {
+  if (!("mediaSession" in navigator) || !curBook) return;
+  const ch = activeChapterFor(curBook, audio.currentTime);
+  lastMediaChap = ch ? ch.index : -1;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: ch ? ch.chapter.title : curBook.title,
+    artist: curBook.author || "Regal",
+    album: curBook.title,
+    artwork: curBook.hasCover ? [{ src: coverUrl(curBook), sizes: "512x512" }] : []
+  });
+  const set = (name, fn) => { try { navigator.mediaSession.setActionHandler(name, fn); } catch {} };
+  set("play", () => audio.play());
+  set("pause", () => audio.pause());
+  set("seekbackward", () => skipBy(-15));
+  set("seekforward", () => skipBy(30));
+  set("previoustrack", prevSegment);
+  set("nexttrack", nextSegment);
+  set("seekto", d => {
+    if (!curBook || d.seekTime == null || !Number.isFinite(audio.duration)) return;
+    const prev = d.fastSeek ? null : snapshotPos();
+    const target = Math.min(audio.duration, Math.max(0, d.seekTime));
+    if (d.fastSeek && audio.fastSeek) audio.fastSeek(target);
+    else audio.currentTime = target;
+    updateScrubBars();
+    updatePositionState();
+    if (prev) offerUndo(L(`Gesprungen auf ${fmtTime(target)}`, `Jumped to ${fmtTime(target)}`), prev);
+  });
+  updatePositionState();
+}
+
+function prevSegment() {
+  if (!curBook) return;
+  const prev = snapshotPos();
+  const ch = activeChapterFor(curBook, audio.currentTime);
+  if (ch && curBook.chapters.length > 1) {
+    if (audio.currentTime - ch.chapter.start > 4) audio.currentTime = ch.chapter.start;
+    else if (ch.index > 0) audio.currentTime = curBook.chapters[ch.index - 1].start;
+    else audio.currentTime = 0;
+  } else if (audio.currentTime > 4) audio.currentTime = 0;
+  else if (curTrack > 0) startBook(curBook, curTrack - 1, 0);
+  offerUndo(L("Vorheriger Abschnitt", "Previous section"), prev);
+}
+
+function nextSegment() {
+  if (!curBook) return;
+  const prev = snapshotPos();
+  const ch = activeChapterFor(curBook, audio.currentTime);
+  if (ch && ch.next) audio.currentTime = ch.next.start;
+  else if (curTrack + 1 < curBook.names.length) startBook(curBook, curTrack + 1, 0);
+  offerUndo(L("Nächster Abschnitt", "Next section"), prev);
+}
+
+function updatePlayerUI() {
+  if (!curBook) return;
+  const playing = !audio.paused;
+
+  $("dock-title").textContent = curBook.title;
+  $("ctl-pp").innerHTML = playing ? ICONS.pause : ICONS.play;
+  $("np-pp").innerHTML = playing ? ICONS.pause : ICONS.play;
+  $("np-art").classList.toggle("paused", !playing);
+
+  const artKey = `${curBook.id}:${curBook.coverVersion || 0}:${curBook.hasCover ? 1 : 0}`;
+  if ($("dock-art").dataset.bid !== artKey) {
+    $("dock-art").dataset.bid = artKey;
+    $("dock-art").replaceChildren(buildArtwork(curBook));
+    $("np-art").replaceChildren(buildArtwork(curBook));
+    $("np-bg").style.backgroundImage = curBook.hasCover ? `url(${coverUrl(curBook)})` : "none";
+  }
+
+  $("np-title").textContent = curBook.title;
+  $("np-author").textContent = curBook.author || L("Hörbuch", "Audiobook");
+
+  const spText = speed.toFixed(Math.abs(speed * 10 - Math.round(speed * 10)) < 1e-6 ? 1 : 2) + "×";
+  $("ctl-speed").textContent = spText;
+  $("np-speed").textContent = spText;
+
+  // BookBridge Button in Now Playing falls verknüpftes E-Book neuer ist
+  const bridgeBtn = $("np-bridge");
+  if (curBook.pairedId && S.pos[curBook.pairedId]) {
+    const ep = S.pos[curBook.pairedId];
+    bridgeBtn.style.display = "inline-flex";
+    bridgeBtn.innerHTML = `${ICONS.link}<span>Kindle ${Math.round(ep.p * 100)} %</span>`;
+    bridgeBtn.onclick = () => { jumpToPercentage(curBook, ep.p); toast(L(`Auf Kindle-Stand (${Math.round(ep.p * 100)} %) gesprungen`, `Jumped to Kindle progress (${Math.round(ep.p * 100)}%)`)); };
+  } else {
+    bridgeBtn.style.display = "none";
+  }
+
+  updateScrubBars();
+}
+
+// ---------------- Zeitleiste über das ganze Buch ----------------
+const trackDurs = {}; // Buch-ID -> Dauer jeder Datei
+
+async function loadDurs(b) {
+  if (b.names.length < 2) return;
+  if (b.fileDurations && b.fileDurations.length === b.names.length && b.fileDurations.every(x => x > 0)) {
+    trackDurs[b.id] = b.fileDurations;
+    return;
+  }
+  if (b.id in trackDurs) return;
+  trackDurs[b.id] = null;
+  const key = `dur:${b.id}:${b.size}`;
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(key)); } catch {}
+  if (!d || d.length !== b.names.length) {
+    d = [];
+    let next = 0;
+    await Promise.all([1, 2, 3, 4].map(async () => {
+      const a = new Audio();
+      a.preload = "metadata";
+      while (next < b.names.length) {
+        const i = next++;
+        d[i] = await new Promise(done => {
+          a.onloadedmetadata = () => done(isFinite(a.duration) ? a.duration : 0);
+          a.onerror = () => done(0);
+          a.src = fileUrl(b, i);
+        });
+      }
+      a.removeAttribute("src");
+      a.load();
+    }));
+    if (d.some(x => !x)) return;
+    try { localStorage.setItem(key, JSON.stringify(d)); } catch {}
+  }
+  trackDurs[b.id] = d;
+  if (curBook && curBook.id === b.id) updateScrubBars();
+}
+
+// Kapitel (eine Datei) bzw. Dateien (mehrteilig) als Abschnitte einer Zeitleiste.
+function timeline(b) {
+  if (b.names.length > 1) {
+    const d = trackDurs[b.id];
+    if (!d) return null;
+    let total = 0;
+    const parts = d.map((len, i) => {
+      const part = { title: b.names[i].replace(/\.[^.]+$/, ""), start: total, len, track: i };
+      total += len;
+      return part;
+    });
+    return { total, parts };
+  }
+  const total = audio.duration || b.duration || 0;
+  const ch = b.chapters && b.chapters.length ? b.chapters : [{ title: "", start: 0 }];
+  return { total, parts: ch.map((c, i) => ({ title: c.title, start: c.start, len: (ch[i + 1] ? ch[i + 1].start : total) - c.start, track: 0 })) };
+}
+
+const bookTime = tl => (tl && curBook.names.length > 1 ? tl.parts[curTrack].start : 0) + (audio.currentTime || 0);
+const partAt = (tl, t) => tl.parts.reduce((hit, p) => (t >= p.start - 0.3 ? p : hit), tl.parts[0]);
+
+function seekBook(t) {
+  const tl = timeline(curBook);
+  if (!tl || curBook.names.length === 1) { audio.currentTime = t; return; }
+  const p = partAt(tl, t + 0.3);
+  const offset = Math.max(0, t - p.start);
+  if (p.track === curTrack) audio.currentTime = offset;
+  else startBook(curBook, p.track, offset);
+}
+
+function updateScrubBars(preview) {
+  if (!curBook) return;
+  const tl = timeline(curBook);
+  const dur = tl ? tl.total : audio.duration || 0;
+  const cur = typeof preview === "number" ? preview : bookTime(tl);
+  const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+  const key = `${curBook.id}:${tl ? tl.parts.length : 0}:${Math.round(dur)}`;
+  for (const n of ["dock", "np"]) {
+    $(n + "-bar").style.width = pct + "%";
+    $(n + "-thumb").style.left = pct + "%";
+    const bg = $(n + "-bar").parentElement;
+    if (bg.dataset.key !== key) {
+      bg.dataset.key = key;
+      bg.querySelectorAll(".mk").forEach(m => m.remove());
+      if (tl && dur > 0) for (const p of tl.parts.slice(1)) {
+        const m = el("i", "mk");
+        m.style.left = (p.start / dur) * 100 + "%";
+        bg.append(m);
+      }
+    }
+  }
+  const part = tl && tl.parts.length > 1 ? partAt(tl, cur) : null;
+  const inPart = part && chapMode;
+  const word = curBook.names.length > 1 ? L("Teil", "Part") : L("Kapitel", "Chapter");
+  $("t-cur").textContent = $("np-cur").textContent = fmtTime(inPart ? Math.max(0, cur - part.start) : cur);
+  $("t-rem").textContent = $("np-rem").textContent = inPart
+    ? `${word} · -${fmtTime(Math.max(0, part.start + part.len - cur))}`
+    : "-" + fmtTime(Math.max(0, dur - cur));
+  const hasNav = curBook.names.length > 1 || (curBook.chapters || []).length > 1;
+  for (const id of ["ctl-prev", "ctl-next", "ctl-list"]) $(id).hidden = !hasNav;
+  renderChapters();
+
+  let label = curBook.author || L("Hörbuch", "Audiobook");
+  if (tl && tl.parts.length > 1) {
+    const p = partAt(tl, cur);
+    label = chapMode ? p.title : `${L("Noch", "Left")} ${fmtTime(Math.max(0, p.start + p.len - cur))} · ${p.title}`;
+  } else if (curBook.names.length > 1) {
+    label = `${L("Teil", "Part")} ${curTrack + 1}/${curBook.names.length} · ${curBook.names[curTrack]}`;
+  }
+  $("dock-sub").textContent = $("np-chap-label").textContent = label;
+}
+
+function bindScrub(elScrub) {
+  let target = null, prevPos = null;
+  const timeAt = e => {
+    const rect = elScrub.getBoundingClientRect();
+    const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const tl = curBook && timeline(curBook);
+    const total = tl ? tl.total : audio.duration || 0;
+    return { frac, tl, t: frac * total };
+  };
+  elScrub.addEventListener("pointerdown", e => {
+    if (!curBook) return;
+    prevPos = snapshotPos();
+    elScrub.classList.add("dragging"); elScrub.setPointerCapture(e.pointerId);
+    target = timeAt(e).t;
+    updateScrubBars(target);
+  });
+  elScrub.addEventListener("pointermove", e => {
+    if (!curBook) return;
+    const { frac, tl, t } = timeAt(e);
+    const title = tl && tl.parts.length > 1 ? partAt(tl, t).title + " · " : "";
+    elScrub.style.setProperty("--x", frac * 100 + "%");
+    elScrub.dataset.tip = title + fmtTime(t);
+    if (target != null) { target = t; updateScrubBars(t); }
+  });
+  elScrub.addEventListener("pointerup", () => {
+    if (target == null) return;
+    const jumpedTo = target;
+    elScrub.classList.remove("dragging");
+    seekBook(jumpedTo);
+    target = null;
+    savePosition(true);
+    updatePositionState();
+    offerUndo(L(`Gesprungen auf ${fmtTime(jumpedTo)}`, `Jumped to ${fmtTime(jumpedTo)}`), prevPos);
+    prevPos = null;
+  });
+}
+
+// ---------------- Lautstärke ----------------
+const VOL_ICONS = {
+  mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>',
+  low: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/></svg>',
+  high: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12"/></svg>'
+};
+let userVol = 1, lastVol = 1;
+function setVolume(v) {
+  v = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
+  userVol = audio.volume = v;
+  if (v > 0) lastVol = v;
+  document.querySelectorAll(".vol-range").forEach(r => r.value = v);
+  document.querySelectorAll(".vol-btn").forEach(b => b.innerHTML = VOL_ICONS[v === 0 ? "mute" : v < 0.5 ? "low" : "high"]);
+  try { localStorage.setItem("regalVolume", v); } catch {}
+}
+function initVolume() {
+  let v = 1;
+  try { v = parseFloat(localStorage.getItem("regalVolume") ?? localStorage.getItem("vol") ?? "1"); } catch {}
+  setVolume(isFinite(v) ? v : 1);
+  document.querySelectorAll(".vol-range").forEach(r => r.oninput = () => setVolume(+r.value));
+  document.querySelectorAll(".vol-btn").forEach(b => b.onclick = () => setVolume(userVol ? 0 : lastVol));
+  document.querySelectorAll(".vol").forEach(box => box.addEventListener("wheel", e => {
+    e.preventDefault();
+    setVolume(userVol + (e.deltaY < 0 ? 0.05 : -0.05));
+  }, { passive: false }));
+}
+
+// ---------------- Kapitelzeit, Kapitelliste, Smart Rewind ----------------
+let chapMode = false, pausedAt = 0;
+try { chapMode = localStorage.getItem("regalTimeMode") === "chapter"; } catch {}
+
+function smartRewind() {
+  if (curBook && pausedAt && Date.now() - pausedAt > 60000) {
+    const ch = activeChapterFor(curBook, audio.currentTime);
+    audio.currentTime = Math.max(ch ? ch.chapter.start : 0, audio.currentTime - 3);
+  }
+  pausedAt = 0;
+}
+
+function toggleChapters() {
+  const box = $("chapters");
+  box.hidden = !box.hidden;
+  box.dataset.key = "";
+  renderChapters();
+}
+
+function renderChapters() {
+  const box = $("chapters");
+  if (box.hidden || !curBook) return;
+  const tl = timeline(curBook);
+  const multi = curBook.names.length > 1;
+  const items = tl ? tl.parts : curBook.names.map((n, i) => ({ title: n.replace(/\.[^.]+$/, ""), track: i }));
+  const key = `${curBook.id}:${items.length}:${tl ? Math.round(tl.total) : 0}`;
+  const rebuilt = box.dataset.key !== key;
+  if (rebuilt) {
+    box.dataset.key = key;
+    box.replaceChildren(...items.map(p => {
+      const row = el("button");
+      row.append(el("span", "", p.title || curBook.title), el("span", "", p.len > 0 ? fmtTime(p.len) : ""));
+      row.onclick = () => {
+        if (multi) startBook(curBook, p.track, 0);
+        else { audio.currentTime = p.start; audio.play().catch(() => {}); }
+      };
+      return row;
+    }));
+  }
+  const active = multi ? curTrack : items.indexOf(partAt(tl, audio.currentTime));
+  [...box.children].forEach((row, i) => row.classList.toggle("active", i === active));
+  if (rebuilt && box.children[active]) box.scrollTop = box.children[active].offsetTop - box.clientHeight / 2;
+}
+
+audio.ontimeupdate = () => {
+  if (!document.hidden) updateScrubBars();
+  savePosition(false);
+  if (curBook && curBook.chapters && curBook.chapters.length) {
+    const ch = activeChapterFor(curBook, audio.currentTime);
+    if (ch && ch.index !== lastMediaChap) updateMediaSession();
+  }
+  if (Date.now() - lastPosStateAt > 5000) updatePositionState();
+  // Sleep Timer: Ende des Kapitels prüfen
+  if (sleepMode && sleepMode.chapterEnd && curBook && curBook.chapters && curBook.chapters.length) {
+    const ch = activeChapterFor(curBook, audio.currentTime);
+    if (sleepMode.targetChapterIdx != null && ch && ch.index > sleepMode.targetChapterIdx) {
+      audio.pause();
+      clearSleepTimer();
+      toast(L("Sleep-Timer: Kapitel beendet", "Sleep timer: chapter ended"));
+    }
+  }
+};
+audio.onplay = () => {
+  smartRewind();
+  if (document.hidden) uiDirty = true; else { updatePlayerUI(); render(); }
+};
+audio.onseeking = () => { if (audio.paused) pausedAt = 0; };
+// Nach einem Seek gebündelt speichern (schnelles Tippen auf +30 s erzeugt nur einen Request).
+audio.onseeked = () => { updatePositionState(); clearTimeout(seekSaveT); seekSaveT = setTimeout(() => savePosition(true), 1500); };
+audio.onratechange = () => updatePositionState();
+audio.onpause = () => {
+  pausedAt = Date.now();
+  savePosition(true);
+  if (document.hidden) uiDirty = true; else { updatePlayerUI(); render(); }
+};
+audio.onended = () => {
+  if (sleepMode && sleepMode.chapterEnd) {
+    clearSleepTimer();
+    toast(L("Sleep-Timer: Teil beendet", "Sleep timer: part ended"));
+    return;
+  }
+  if (curBook && curTrack + 1 < curBook.names.length) {
+    startBook(curBook, curTrack + 1, 0);
+  } else {
+    savePosition(true);
+  }
+};
+
+// ---------------- Sleep Timer ----------------
+
+function clearSleepTimer() {
+  sleepMode = null;
+  clearInterval(sleepTick);
+  audio.volume = userVol;
+  updateSleepLabels();
+}
+
+function setSleepMinutes(mins) {
+  clearSleepTimer();
+  if (!mins) return;
+  if (mins === "chapter") {
+    const ch = curBook ? activeChapterFor(curBook, audio.currentTime) : null;
+    sleepMode = { chapterEnd: true, targetChapterIdx: ch ? ch.index : null };
+    toast(L("Sleep-Timer: Ende des Kapitels", "Sleep timer: end of chapter"));
+  } else {
+    sleepMode = { end: Date.now() + mins * 60000 };
+    toast(L(`Sleep-Timer: ${mins} Min.`, `Sleep timer: ${mins} min`));
+    sleepTick = setInterval(() => {
+      if (!sleepMode || !sleepMode.end) return;
+      const rem = sleepMode.end - Date.now();
+      if (rem <= 8000 && rem > 0) audio.volume = userVol * Math.max(0.05, rem / 8000);
+      if (rem <= 0) {
+        audio.pause();
+        clearSleepTimer();
+        toast(L("Sleep-Timer abgelaufen", "Sleep timer finished"));
+      } else if (!document.hidden) updateSleepLabels();
+    }, 1000);
+  }
+  updateSleepLabels();
+}
+
+function updateSleepLabels() {
+  const txt = !sleepMode ? "" : sleepMode.chapterEnd ? L("Kapitel", "Chapter") : fmtTime((sleepMode.end - Date.now()) / 1000);
+  [$("ctl-sleep"), $("np-sleep")].forEach(btn => {
+    btn.classList.toggle("on", !!sleepMode);
+    btn.innerHTML = `${ICONS.moon}${txt ? `<span>${txt}</span>` : ""}`;
+  });
+}
+
+function openSleepModal() {
+  const m = $("modal");
+  m.replaceChildren();
+  const h = el("div", "drawer-head");
+  h.append(el("h3", "", L("Sleep-Timer", "Sleep Timer")), closeBtn(closeModal));
+  m.append(h);
+  const grid = el("div", "");
+  grid.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:10px";
+  [[0, L("Aus", "Off")], [10, L("10 Min.", "10 min")], [15, L("15 Min.", "15 min")], [30, L("30 Min.", "30 min")], [45, L("45 Min.", "45 min")], [60, L("60 Min.", "60 min")], ["chapter", L("Kapitelende", "End of chapter")]].forEach(([v, lbl]) => {
+    const b = el("button", "btn-secondary", lbl);
+    b.onclick = () => { setSleepMinutes(v); closeModal(); };
+    grid.append(b);
+  });
+  m.append(grid);
+  $("modal-bg").classList.add("open");
+}
+
+function saveBookSpeed(b, val) {
+  if (!b) return;
+  b.speed = val;
+  clearTimeout(speedSaveT);
+  speedSaveT = setTimeout(() => {
+    fetch(`/api/meta/${b.id}`, { method: "POST", body: JSON.stringify({ speed: val }) }).catch(() => {});
+  }, 350);
+}
+
+function openSpeedModal() {
+  const m = $("modal");
+  m.replaceChildren();
+  const h = el("div", "drawer-head");
+  h.append(el("h3", "", L("Wiedergabegeschwindigkeit", "Playback Speed")), closeBtn(closeModal));
+  const valLbl = el("div", "", `${speed.toFixed(2)}×`);
+  valLbl.style.cssText = "font:700 32px/1 'Segoe UI Variable Display',sans-serif;text-align:center;font-variant-numeric:tabular-nums";
+  const note = el("div", "speed-note");
+  const rng = el("input");
+  rng.type = "range"; rng.min = "0.75"; rng.max = "2.5"; rng.step = "0.05"; rng.value = speed;
+  rng.style.cssText = "width:100%;accent-color:var(--accent)";
+  const acts = el("div", "speed-acts");
+
+  const refreshMeta = () => {
+    const hasCustom = curBook && curBook.speed > 0 && Math.abs(curBook.speed - defaultSpeed) > 1e-4;
+    note.textContent = curBook
+      ? (hasCustom ? L(`Eigenes Tempo für dieses Buch · Standard: ${defaultSpeed.toFixed(2)}×`, `Custom speed for this book · Default: ${defaultSpeed.toFixed(2)}×`) : L(`Nutzt Standard-Tempo (${defaultSpeed.toFixed(2)}×)`, `Using default speed (${defaultSpeed.toFixed(2)}×)`))
+      : L(`Standard-Tempo für alle Hörbücher`, `Default speed for all audiobooks`);
+    acts.replaceChildren();
+    if (curBook && Math.abs(speed - defaultSpeed) > 1e-4) {
+      const asDef = el("button", "btn-secondary", L(`Als Standard (${speed.toFixed(2)}×)`, `Set as default (${speed.toFixed(2)}×)`));
+      asDef.onclick = () => {
+        defaultSpeed = speed;
+        localStorage.regalSpeed = defaultSpeed;
+        saveBookSpeed(curBook, 0);
+        refreshMeta();
+        toast(L(`Standard-Tempo: ${defaultSpeed.toFixed(2)}×`, `Default speed: ${defaultSpeed.toFixed(2)}×`));
+      };
+      acts.append(asDef);
+    }
+    if (hasCustom) {
+      const rst = el("button", "btn-secondary", L(`Zurück auf ${defaultSpeed.toFixed(2)}×`, `Reset to ${defaultSpeed.toFixed(2)}×`));
+      rst.onclick = () => {
+        speed = defaultSpeed;
+        audio.playbackRate = speed;
+        saveBookSpeed(curBook, 0);
+        valLbl.textContent = `${speed.toFixed(2)}×`;
+        rng.value = speed;
+        updatePlayerUI();
+        refreshMeta();
+      };
+      acts.append(rst);
+    }
+  };
+
+  const apply = v => {
+    speed = Math.round(v * 20) / 20;
+    audio.playbackRate = speed;
+    valLbl.textContent = `${speed.toFixed(2)}×`;
+    rng.value = speed;
+    if (curBook) saveBookSpeed(curBook, Math.abs(speed - defaultSpeed) < 1e-4 ? 0 : speed);
+    else { defaultSpeed = speed; localStorage.regalSpeed = defaultSpeed; }
+    updatePlayerUI();
+    refreshMeta();
+  };
+  rng.oninput = () => apply(+rng.value);
+  const presets = el("div", "");
+  presets.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;justify-content:center";
+  [0.85, 1, 1.15, 1.25, 1.5, 1.75, 2].forEach(v => {
+    const b = el("button", "pill", `${v}×`);
+    b.onclick = () => apply(v);
+    presets.append(b);
+  });
+  refreshMeta();
+  m.append(h, valLbl, note, rng, presets, acts);
+  $("modal-bg").classList.add("open");
+}
+
+// ---------------- Detail Slide-Over Drawer ----------------
+
+function closeBtn(fn) {
+  const b = el("button", "icon-btn");
+  b.innerHTML = ICONS.close;
+  b.onclick = fn;
+  return b;
+}
+
+function openDrawer(id) {
+  const b = bookById(id);
+  if (!b) return;
+  drawerBookId = id;
+  const d = $("drawer");
+  d.replaceChildren();
+
+  const head = el("div", "drawer-head");
+  const headLeft = el("div", "");
+  headLeft.style.cssText = "display:flex;gap:8px";
+  const editBtn = el("button", "icon-btn");
+  editBtn.innerHTML = `${ICONS.edit}<span>${L("Bearbeiten", "Edit")}</span>`;
+  editBtn.onclick = () => openEditModal(b);
+  const pos = S.pos[b.id];
+  const finBtn = el("button", "icon-btn");
+  finBtn.innerHTML = `${ICONS.check}<span>${pos && pos.finished ? L("Fertig", "Finished") : L("Als fertig", "Mark finished")}</span>`;
+  if (pos && pos.finished) finBtn.style.color = "var(--accent)";
+  finBtn.onclick = async () => {
+    const next = !(pos && pos.finished);
+    await fetch(`/api/meta/${b.id}`, { method: "POST", body: JSON.stringify({ finished: next }) });
+    await loadState();
+    openDrawer(b.id);
+    toast(next ? L("Als fertig markiert", "Marked as finished") : L("Status zurückgesetzt", "Status reset"));
+  };
+  headLeft.append(editBtn, finBtn);
+  head.append(headLeft, closeBtn(closeDrawer));
+
+  const hero = el("div", "drawer-hero");
+  const art = buildArtwork(b);
+  art.style.cursor = "pointer";
+  art.title = L("Klicken um Cover zu ändern", "Click to change cover");
+  art.onclick = () => { coverUploadBookId = b.id; $("cover-picker").click(); };
+  const meta = el("div", "");
+  meta.style.minWidth = "0";
+  meta.append(el("h2", "", b.title), el("div", "card-sub", b.author || L("Unbekannter Autor", "Unknown author")));
+  const tags = el("div", "drawer-tags");
+  tags.append(el("span", "tag", b.format));
+  if (b.duration) tags.append(el("span", "tag", fmtTime(b.duration)));
+  if (b.size) tags.append(el("span", "tag", fmtSize(b.size)));
+  if (b.series) tags.append(el("span", "tag", b.seriesIndex ? `${b.series} #${b.seriesIndex}` : b.series));
+  if (b.shelf && (S.config.folders || []).length > 1) tags.append(el("span", "tag", b.shelf));
+  meta.append(tags);
+  hero.append(art, meta);
+
+  // Hauptaktionen
+  const acts = el("div", "");
+  acts.style.cssText = "display:flex;flex-wrap:wrap;gap:10px";
+  if (b.manga) {
+    const revBtn = el("button", "btn-secondary");
+    revBtn.innerHTML = `${ICONS.folder}<span>${L("In Ordner anzeigen", "Show in folder")}</span>`;
+    revBtn.onclick = () => revealBookInFolder(b.id);
+    acts.append(revBtn);
+  } else if (b.audio) {
+    const playBtn = el("button", "btn-primary");
+    playBtn.style.flex = "1";
+    playBtn.innerHTML = `${ICONS.play}<span>${pos && pos.p > 0.01 ? `${L("Weiterhören", "Continue")} (${Math.round(pos.p * 100)} %)` : L("Hörbuch abspielen", "Play audiobook")}</span>`;
+    playBtn.onclick = () => { closeDrawer(); startBook(b); };
+    const dlBtn = el("button", "btn-secondary");
+    dlBtn.innerHTML = `${ICONS.dl}<span>${L("Datei", "File")}</span>`;
+    dlBtn.onclick = () => location.href = fileUrl(b, curBook && curBook.id === b.id ? curTrack : 0) + "?dl";
+    const revBtn = el("button", "btn-secondary");
+    revBtn.innerHTML = `${ICONS.folder}<span>${L("In Ordner anzeigen", "Show in folder")}</span>`;
+    revBtn.onclick = () => revealBookInFolder(b.id);
+    acts.append(playBtn, dlBtn, revBtn);
+  } else {
+    const dlBtn = el("button", "btn-primary");
+    dlBtn.style.flex = "1";
+    dlBtn.innerHTML = `${ICONS.dl}<span>${L("Herunterladen", "Download")} (${b.format})</span>`;
+    dlBtn.onclick = () => location.href = fileUrl(b, 0) + "?dl";
+    const revBtn = el("button", "btn-secondary");
+    revBtn.innerHTML = `${ICONS.folder}<span>${L("In Ordner anzeigen", "Show in folder")}</span>`;
+    revBtn.onclick = () => revealBookInFolder(b.id);
+    acts.append(dlBtn, revBtn);
+  }
+
+  d.append(head, hero, acts);
+  if (b.path) {
+    const pBox = el("div", "path-box", b.path);
+    pBox.title = L("Speicherort auf der Festplatte", "File location on disk");
+    d.append(pBox);
+  }
+
+  // BookBridge Sync Card (E-Book <-> Hörbuch Kopplung)
+  const paired = !b.manga && b.pairedId ? bookById(b.pairedId) : null;
+  const bridge = el("div", "bridge-card");
+  if (paired) {
+    const pPos = S.pos[paired.id];
+    const bTop = el("div", "bridge-top");
+    bTop.innerHTML = `<b>${ICONS.link}<span>${L("BookBridge verbunden", "BookBridge linked")}</span></b>`;
+    const unlink = el("button", "", L("Trennen", "Unlink"));
+    unlink.style.cssText = "font-size:12px;color:var(--text-3)";
+    unlink.onclick = async () => {
+      await fetch(`/api/meta/${b.id}`, { method: "POST", body: JSON.stringify({ pairedId: "" }) });
+      await loadState(); openDrawer(b.id);
+    };
+    bTop.append(unlink);
+    const infoTxt = el("div", "", `${paired.audio ? L("Hörbuch", "Audiobook") : "E-Book"}: ${paired.title} · ${pPos ? Math.round(pPos.p * 100) + " %" : L("noch nicht gestartet", "not started")}${pPos && pPos.source ? ` (${pPos.source})` : ""}`);
+    infoTxt.style.cssText = "font-size:12.5px;color:var(--text-2)";
+    bridge.append(bTop, infoTxt);
+    if (b.audio && pPos && pPos.p > 0.005) {
+      const jump = el("button", "btn-primary", L(`Auf E-Book-Stand (${Math.round(pPos.p * 100)} %) springen`, `Jump to e-book progress (${Math.round(pPos.p * 100)}%)`));
+      jump.style.height = "34px";
+      jump.onclick = () => { closeDrawer(); jumpToPercentage(b, pPos.p); toast(L("Synchronisiert auf KOReader-Stand", "Synced to KOReader progress")); };
+      bridge.append(jump);
+    }
+  } else {
+    const candidates = S.books.filter(x => !x.manga && x.audio !== b.audio);
+    if (candidates.length) {
+      const row = el("div", "");
+      row.style.cssText = "display:flex;align-items:center;gap:8px";
+      const sel = el("select", "sort-select");
+      sel.style.cssText = "flex:1;min-width:0;width:100%;max-width:100%;margin:0;height:34px";
+      sel.append(el("option", "", b.audio ? L("BookBridge: Mit E-Book verknüpfen…", "BookBridge: Link with e-book…") : L("BookBridge: Mit Hörbuch verknüpfen…", "BookBridge: Link with audiobook…")));
+      candidates.sort((x, y) => x.title.localeCompare(y.title, lang)).forEach(x => {
+        const o = el("option", "", `${x.title}${x.author ? " — " + x.author : ""}`);
+        o.value = x.id; sel.append(o);
+      });
+      sel.onchange = async () => {
+        if (!sel.value) return;
+        await fetch(`/api/meta/${b.id}`, { method: "POST", body: JSON.stringify({ pairedId: sel.value }) });
+        await loadState(); openDrawer(b.id); toast(L("BookBridge verknüpft", "BookBridge linked"));
+      };
+      row.append(sel);
+      bridge.append(row);
+    }
+  }
+  if (!b.manga && bridge.children.length) d.append(bridge);
+
+  if (b.description) d.append(el("p", "drawer-desc", b.description));
+
+  // Lesezeichen (Audio)
+  if (b.audio) {
+    const bms = S.bookmarks[b.id] || [];
+    const bmHead = el("div", "drawer-head");
+    bmHead.append(el("b", "", `${L("Lesezeichen", "Bookmarks")} (${bms.length})`));
+    if (curBook && curBook.id === b.id) {
+      const addBm = el("button", "chip-btn");
+      addBm.innerHTML = `${ICONS.bookmark}<span>${L("Hier merken", "Bookmark here")}</span>`;
+      addBm.onclick = () => addBookmarkPrompt();
+      bmHead.append(addBm);
+    }
+    d.append(bmHead);
+    if (bms.length) {
+      const box = el("div", "list-box");
+      bms.forEach(bm => {
+        const row = el("div", "list-item");
+        row.style.cursor = "pointer";
+        row.onclick = () => { closeDrawer(); startBook(b, bm.track, bm.time); };
+        row.append(el("span", "num", fmtTime(bm.time)), el("span", "name", bm.note || `${L("Stelle bei", "Position at")} ${fmtTime(bm.time)}`));
+        const del = el("button", "ctl");
+        del.style.cssText = "width:28px;height:28px";
+        del.innerHTML = ICONS.trash;
+        del.onclick = async e => {
+          e.stopPropagation();
+          await fetch(`/api/bookmarks/${b.id}`, { method: "POST", body: JSON.stringify({ action: "delete", id: bm.id }) });
+          await loadState(); openDrawer(b.id);
+        };
+        row.append(del);
+        box.append(row);
+      });
+      d.append(box);
+    }
+  }
+
+  // Manga: Jede CBZ-Datei ist ein Volume/Chapter innerhalb desselben Werks.
+  if (b.manga) {
+    const volumeHead = el("div", "drawer-head");
+    volumeHead.append(el("b", "", `Volumes / Chapters (${b.names.length})`));
+    d.append(volumeHead);
+    const box = el("div", "list-box");
+    b.names.forEach((name, i) => {
+      const item = el("div", "list-item");
+      item.append(el("span", "num", String(i + 1)), el("span", "name", name.replace(/\.(cbz|cbr|epub|pdf)$/i, "")), el("span", "dur", fmtSize(b.fileSizes?.[i])));
+      const dl = el("button", "ctl");
+      dl.title = L("Band herunterladen / öffnen", "Download / open volume");
+      dl.innerHTML = ICONS.dl;
+      dl.onclick = () => { location.href = fileUrl(b, i) + "?dl"; };
+      item.append(dl);
+      box.append(item);
+    });
+    d.append(box);
+  }
+
+  // Kapitel (M4B) oder Dateien (Multi-MP3)
+  if (b.audio && b.chapters && b.chapters.length) {
+    d.append(el("b", "", `${L("Kapitel", "Chapters")} (${b.chapters.length})`));
+    const box = el("div", "list-box");
+    const activeCh = curBook && curBook.id === b.id ? activeChapterFor(b, audio.currentTime) : null;
+    b.chapters.forEach((ch, i) => {
+      const item = el("button", `list-item ${activeCh && activeCh.index === i ? "playing" : ""}`);
+      item.append(el("span", "num", String(i + 1)), el("span", "name", ch.title), el("span", "dur", fmtTime(ch.start)));
+      item.onclick = () => {
+        closeDrawer();
+        if (curBook && curBook.id === b.id) { audio.currentTime = ch.start; if (audio.paused) audio.play(); }
+        else startBook(b, 0, ch.start);
+      };
+      box.append(item);
+    });
+    d.append(box);
+  } else if (b.audio && b.names.length > 1) {
+    d.append(el("b", "", `${L("Dateien", "Files")} (${b.names.length})`));
+    const box = el("div", "list-box");
+    b.names.forEach((name, i) => {
+      const item = el("button", `list-item ${curBook && curBook.id === b.id && curTrack === i ? "playing" : ""}`);
+      item.append(el("span", "num", String(i + 1)), el("span", "name", name.replace(/\.[^.]+$/, "")), el("span", "dur", fmtSize(b.fileSizes?.[i])));
+      item.onclick = () => { closeDrawer(); startBook(b, i, 0); };
+      box.append(item);
+    });
+    d.append(box);
+  }
+
+  $("drawer-bg").classList.add("open");
+}
+
+function closeDrawer() { $("drawer-bg").classList.remove("open"); drawerBookId = null; }
+function closeModal() { $("modal-bg").classList.remove("open"); }
+
+async function addBookmarkPrompt() {
+  if (!curBook) return;
+  const note = prompt(L(`Lesezeichen bei ${fmtTime(audio.currentTime)} — kurze Notiz (optional):`, `Bookmark at ${fmtTime(audio.currentTime)} — short note (optional):`), "");
+  if (note === null) return;
+  await fetch(`/api/bookmarks/${curBook.id}`, {
+    method: "POST",
+    body: JSON.stringify({ action: "add", track: curTrack, time: audio.currentTime, note })
+  });
+  await loadState();
+  if (drawerBookId === curBook.id) openDrawer(curBook.id);
+  toast(L("Lesezeichen gespeichert", "Bookmark saved"));
+}
+
+// ---------------- Edit Metadata Modal ----------------
+
+function openEditModal(b) {
+  const m = $("modal");
+  m.classList.remove("wide");
+  m.replaceChildren();
+  const h = el("div", "drawer-head");
+  h.append(el("h3", "", L("Metadaten bearbeiten", "Edit Metadata")), closeBtn(closeModal));
+
+  let queuedCoverUrl = "";
+
+  // Inline Online-Metadaten-Suche
+  const lookupBox = el("div", "lookup-box");
+  const lBar = el("div", "lookup-bar");
+  const lInp = el("input");
+  lInp.type = "search";
+  lInp.placeholder = L("Titel / Autor online suchen…", "Search title / author online…");
+  lInp.value = `${b.title || ""} ${b.author || ""}`.trim();
+  const lStore = el("select");
+  [["auto", "Auto"], ["de", "DE"], ["us", "US / EN"]].forEach(([v, lbl]) => {
+    const o = el("option", "", lbl); o.value = v; lStore.append(o);
+  });
+  const lBtn = el("button", "btn-secondary", L("Online suchen", "Search online"));
+  lBtn.type = "button";
+  lBar.append(lInp, lStore, lBtn);
+
+  const lOpts = el("label", "");
+  lOpts.style.cssText = "display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);cursor:pointer";
+  const chkCov = el("input"); chkCov.type = "checkbox"; chkCov.checked = true;
+  lOpts.append(chkCov, document.createTextNode(L("Cover beim Übernehmen ebenfalls ersetzen", "Also replace cover when applying")));
+
+  const lRes = el("div", "lookup-list");
+  lRes.hidden = true;
+  lookupBox.append(lBar, lOpts, lRes);
+
+  const field = (lbl, val, area = false) => {
+    const f = el("div", "field");
+    f.append(el("label", "", lbl));
+    const inp = el(area ? "textarea" : "input");
+    inp.value = val || "";
+    if (area) inp.rows = 3;
+    f.append(inp);
+    return { f, inp };
+  };
+  const fTitle = field(L("Titel", "Title"), b.title);
+  const fAuthor = field(L("Autor", "Author"), b.author);
+  const fSeries = field(L("Serie / Reihe", "Series"), b.series);
+  const fIdx = field(L("Band-Nummer", "Volume / #"), b.seriesIndex);
+  const fDesc = field(L("Beschreibung", "Description"), b.description, true);
+
+  const runSearch = async () => {
+    lBtn.disabled = true;
+    lBtn.textContent = L("Suche …", "Searching…");
+    lRes.hidden = false;
+    lRes.replaceChildren(el("div", "", L("Suche bei Apple Books & Open Library …", "Searching Apple Books & Open Library…")));
+    try {
+      const res = await fetch("/api/lookup/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookId: b.id,
+          query: lInp.value,
+          store: lStore.value,
+          media: b.audio ? "audiobook" : "ebook"
+        })
+      });
+      const data = await res.json();
+      if (data.cleaned && data.cleaned.query && lInp.value.includes("Books 1-")) {
+        lInp.value = data.cleaned.query;
+      }
+      const list = Array.isArray(data.results) ? data.results : [];
+      lRes.replaceChildren();
+      if (!list.length) {
+        lRes.append(el("div", "", L("Keine passenden Treffer gefunden. Suchbegriff oben etwas kürzen und erneut suchen.", "No matching results found. Try shortening the query above.")));
+        return;
+      }
+      list.forEach(item => {
+        const card = el("div", "lookup-item");
+        const img = el("img", `lookup-thumb ${b.audio ? "sq" : ""}`);
+        if (item.coverUrl) img.src = item.coverUrl;
+        const info = el("div", "lookup-info");
+        const subParts = [item.author];
+        if (item.series) subParts.push(item.seriesIndex ? `${item.series} #${item.seriesIndex}` : item.series);
+        info.append(
+          el("b", "", item.title || b.title),
+          el("span", "", subParts.filter(Boolean).join(" · ")),
+          el("span", "lookup-src", item.source || "Online")
+        );
+        const pick = el("button", "btn-secondary", L("Übernehmen", "Use"));
+        pick.type = "button";
+        pick.onclick = () => {
+          if (item.title) fTitle.inp.value = item.title;
+          if (item.author) fAuthor.inp.value = item.author;
+          if (item.series) fSeries.inp.value = item.series;
+          if (item.seriesIndex) fIdx.inp.value = item.seriesIndex;
+          if (item.description && !fDesc.inp.value.trim()) fDesc.inp.value = item.description;
+          if (chkCov.checked && item.coverUrl) queuedCoverUrl = item.coverUrl;
+          else queuedCoverUrl = "";
+          lRes.querySelectorAll(".lookup-item").forEach(x => x.classList.remove("picked"));
+          card.classList.add("picked");
+          toast(L("Felder ausgefüllt – unten auf Speichern klicken", "Fields filled — click Save below"));
+        };
+        card.append(img, info, pick);
+        lRes.append(card);
+      });
+    } catch {
+      lRes.replaceChildren(el("div", "", L("Online-Suche fehlgeschlagen (keine Internetverbindung?).", "Online search failed (offline?).")));
+    } finally {
+      lBtn.disabled = false;
+      lBtn.textContent = L("Online suchen", "Search online");
+    }
+  };
+  lBtn.onclick = runSearch;
+  lInp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); runSearch(); } };
+
+  const row = el("div", "");
+  row.style.cssText = "display:grid;grid-template-columns:2fr 1fr;gap:10px";
+  row.append(fSeries.f, fIdx.f);
+
+  const foot = el("div", "");
+  foot.style.cssText = "display:flex;justify-content:space-between;gap:10px;margin-top:4px;flex-wrap:wrap";
+  const cvBtn = el("button", "btn-secondary", L("Lokales Cover wählen", "Choose local cover"));
+  cvBtn.onclick = () => { coverUploadBookId = b.id; $("cover-picker").click(); };
+  const saveBtn = el("button", "btn-primary", L("Speichern", "Save"));
+  saveBtn.onclick = async () => {
+    saveBtn.disabled = true;
+    saveBtn.textContent = L("Speichere …", "Saving…");
+    try {
+      await fetch("/api/lookup/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: [{
+            bookId: b.id,
+            title: fTitle.inp.value,
+            author: fAuthor.inp.value,
+            series: fSeries.inp.value,
+            seriesIndex: fIdx.inp.value,
+            description: fDesc.inp.value,
+            coverUrl: queuedCoverUrl
+          }]
+        })
+      });
+      await loadState();
+      closeModal();
+      if (drawerBookId === b.id) openDrawer(b.id);
+      toast(queuedCoverUrl ? L("Metadaten & Cover gespeichert", "Metadata & cover saved") : L("Metadaten gespeichert", "Metadata saved"));
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = L("Speichern", "Save");
+    }
+  };
+  foot.append(cvBtn, saveBtn);
+  m.append(h, lookupBox, fTitle.f, fAuthor.f, row, fDesc.f, foot);
+  $("modal-bg").classList.add("open");
+}
+
+// ---------------- Batch Metadaten- & Cover-Scanner ----------------
+
+function openBatchLookupModal(initialQuery = "") {
+  const m = $("modal");
+  m.classList.add("wide");
+  m.style.maxWidth = "760px";
+  m.replaceChildren();
+
+  const h = el("div", "drawer-head");
+  h.append(el("h3", "", L("Metadaten & Cover online abgleichen", "Match Metadata & Covers Online")), closeBtn(() => {
+    m.classList.remove("wide");
+    m.style.maxWidth = "";
+    closeModal();
+  }));
+
+  const ctrl = el("div", "lookup-box");
+  const row1 = el("div", "lookup-bar");
+  const fInp = el("input");
+  fInp.type = "search";
+  fInp.placeholder = L("Optional filtern (z. B. Autor, Serie, Titel)…", "Optional filter (e.g. author, series, title)…");
+  fInp.value = initialQuery;
+
+  const modeSel = el("select");
+  [
+    ["issues", L("Alle Probleme (Cover / Titel / Autor)", "All issues (covers / titles / authors)")],
+    ["covers", L("Nur fehlende & graue Cover", "Missing & grayscale covers only")],
+    ["meta", L("Nur unsaubere Titel / Serien", "Messy titles / series only")],
+    ["all", L("Alle gefilterten Bücher", "All filtered books")]
+  ].forEach(([v, lbl]) => { const o = el("option", "", lbl); o.value = v; modeSel.append(o); });
+
+  const storeSel = el("select");
+  [["auto", "Store: Auto"], ["de", "Store: DE"], ["us", "Store: US / EN"]].forEach(([v, lbl]) => {
+    const o = el("option", "", lbl); o.value = v; storeSel.append(o);
+  });
+
+  const scanBtn = el("button", "btn-primary", L("Jetzt scannen", "Scan now"));
+  row1.append(fInp, modeSel, storeSel, scanBtn);
+
+  const statusLbl = el("div", "");
+  statusLbl.style.cssText = "font-size:12px;color:var(--text-2)";
+  statusLbl.textContent = L("Findet automatisch fehlende/graue Cover, Ordner-Autoren und Reihen-Bände (Originaldateien bleiben unberührt).", "Automatically finds missing/grayscale covers, messy folder authors, and series volumes (original files remain untouched).");
+  ctrl.append(row1, statusLbl);
+
+  const listBox = el("div", "lookup-list");
+  listBox.style.maxHeight = "380px";
+
+  const foot = el("div", "");
+  foot.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap";
+  const selAllBtn = el("button", "btn-secondary", L("Alle / Keine", "All / None"));
+  selAllBtn.hidden = true;
+  const applyBtn = el("button", "btn-primary", L("Ausgewählte übernehmen", "Apply selected"));
+  applyBtn.hidden = true;
+  foot.append(selAllBtn, applyBtn);
+
+  let proposals = [];
+
+  const updateApplyCount = () => {
+    const n = proposals.filter(p => p.checked).length;
+    applyBtn.textContent = `${L("Ausgewählte übernehmen", "Apply selected")} (${n})`;
+    applyBtn.disabled = n === 0;
+  };
+
+  selAllBtn.onclick = () => {
+    const anyUnchecked = proposals.some(p => !p.checked);
+    proposals.forEach(p => { p.checked = anyUnchecked; if (p._cb) p._cb.checked = anyUnchecked; });
+    updateApplyCount();
+  };
+
+  scanBtn.onclick = async () => {
+    scanBtn.disabled = true;
+    scanBtn.textContent = L("Scanne …", "Scanning…");
+    applyBtn.hidden = true;
+    selAllBtn.hidden = true;
+    listBox.replaceChildren(el("div", "", L("Prüfe Cover & frage Apple Books / Open Library ab …", "Checking covers & querying Apple Books / Open Library…")));
+    try {
+      const res = await fetch("/api/lookup/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: modeSel.value,
+          query: fInp.value,
+          store: storeSel.value,
+          limit: 40
+        })
+      });
+      const data = await res.json();
+      proposals = (data.items || []).map(it => ({ ...it, checked: !!it.selected }));
+      listBox.replaceChildren();
+      const exTxt = data.excluded > 0 ? ` (${data.excluded} ${L("ausgeschlossen", "excluded")})` : "";
+      statusLbl.textContent = L(`${data.scanned || 0} Bücher geprüft${exTxt} · ${proposals.length} Verbesserungsvorschläge gefunden.`, `${data.scanned || 0} books scanned${exTxt} · ${proposals.length} suggestions found.`);
+      if (!proposals.length) {
+        listBox.append(el("div", "", L("Alles sauber – keine offenen Vorschläge für diesen Filter.", "All clean — no suggestions for this filter.")));
+        return;
+      }
+      proposals.forEach(it => {
+        const row = el("div", "batch-row");
+        const cb = el("input");
+        cb.type = "checkbox";
+        cb.checked = it.checked;
+        cb.onchange = () => { it.checked = cb.checked; updateApplyCount(); };
+        it._cb = cb;
+
+        const covs = el("div", "batch-covers");
+        if (it.oldHasCover) {
+          const oldImg = el("img");
+          oldImg.src = `/cover/${it.bookId}?v=${it.oldCoverVersion || 1}`;
+          oldImg.title = L("Aktuelles Cover", "Current cover");
+          covs.append(oldImg);
+        }
+        if (it.coverUrl) {
+          const newImg = el("img");
+          newImg.src = it.coverUrl;
+          newImg.title = L("Neues Cover", "New cover");
+          covs.append(newImg);
+        }
+
+        const diff = el("div", "batch-diff");
+        const newSer = it.series ? (it.seriesIndex ? ` · ${it.series} #${it.seriesIndex}` : ` · ${it.series}`) : "";
+        diff.append(
+          el("div", "old", `${it.oldTitle} (${it.oldAuthor || L("ohne Autor", "no author")})`),
+          el("div", "new", `${it.title} — ${it.author || "?"}${newSer}`),
+          el("div", "sub", `${it.reason} · ${it.source}`)
+        );
+        row.append(cb, covs, diff);
+        listBox.append(row);
+      });
+      selAllBtn.hidden = false;
+      applyBtn.hidden = false;
+      updateApplyCount();
+    } catch {
+      statusLbl.textContent = L("Scan fehlgeschlagen.", "Scan failed.");
+      listBox.replaceChildren();
+    } finally {
+      scanBtn.disabled = false;
+      scanBtn.textContent = L("Jetzt scannen", "Scan now");
+    }
+  };
+
+  applyBtn.onclick = async () => {
+    const chosen = proposals.filter(p => p.checked);
+    if (!chosen.length) return;
+    applyBtn.disabled = true;
+    applyBtn.textContent = L(`Übernehme ${chosen.length} …`, `Applying ${chosen.length}…`);
+    try {
+      const res = await fetch("/api/lookup/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: chosen })
+      });
+      const data = await res.json();
+      await loadState();
+      m.classList.remove("wide");
+      m.style.maxWidth = "";
+      closeModal();
+      toast(L(`${data.applied || chosen.length} Bücher aktualisiert (${data.covers || 0} Cover geladen)`, `${data.applied || chosen.length} books updated (${data.covers || 0} covers downloaded)`));
+    } finally {
+      applyBtn.disabled = false;
+    }
+  };
+
+  m.append(h, ctrl, listBox, foot);
+  $("modal-bg").classList.add("open");
+}
+
+// ---------------- Settings & KOReader Setup Modal ----------------
+
+function copyRow(label, value) {
+  const wrap = el("div", "field");
+  wrap.append(el("label", "", label));
+  const box = el("div", "copy-box");
+  box.append(el("span", "", value));
+  const btn = el("button", "", L("Kopieren", "Copy"));
+  btn.onclick = () => { navigator.clipboard?.writeText(value); toast(L("Kopiert", "Copied")); };
+  box.append(btn);
+  wrap.append(box);
+  return wrap;
+}
+
+function openSettingsModal() {
+  const m = $("modal");
+  m.replaceChildren();
+  const h = el("div", "drawer-head");
+  h.append(el("h3", "", L("Einstellungen & Geräte-Sync", "Settings & Device Sync")), closeBtn(closeModal));
+
+  const base = `http://${S.lanIP}:8765`;
+  const secSync = el("div", "");
+  secSync.style.cssText = "display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)";
+  secSync.append(
+    copyRow(L("Handy App (im Browser öffnen → Zum Startbildschirm hinzufügen)", "Mobile App (open in browser → Add to Home Screen)"), base),
+    copyRow(L("KOReader OPDS-Katalog (Bücher drahtlos laden)", "KOReader OPDS Catalog (download books wirelessly)"), `${base}/opds`),
+    copyRow(L("KOReader Progress Sync Server (KOSync-URL)", "KOReader Progress Sync Server (KOSync URL)"), `${base}/kosync`)
+  );
+  const tip = el("div", "", L("In KOReader: Zahnrad → Fortschritts-Synchronisierung → Eigener Sync-Server → URL oben eintragen und mit Benutzername/Passwort unten anmelden.", "In KOReader: Gear → Progress Sync → Custom sync server → enter URL above and log in with the username/password below."));
+  tip.style.cssText = "font-size:12px;color:var(--text-2);line-height:1.45";
+  secSync.append(tip);
+
+  const fLang = el("div", "field");
+  fLang.append(el("label", "", L("Sprache / Language", "Language / Sprache")));
+  const langRow = el("div", "");
+  langRow.style.cssText = "display:flex;gap:8px";
+  [["de", "Deutsch"], ["en", "English"]].forEach(([code, label]) => {
+    const b = el("button", `pill ${lang === code ? "active" : ""}`, label);
+    b.type = "button";
+    b.onclick = () => {
+      if (lang === code) return;
+      setLang(code);
+      openSettingsModal();
+      toast(code === "de" ? "Sprache: Deutsch" : "Language: English");
+    };
+    langRow.append(b);
+  });
+  fLang.append(langRow);
+
+  const fFolders = el("div", "field");
+  fFolders.append(el("label", "", L("Bibliotheks-Ordner (ein Ordnerpfad pro Zeile, z. B. für E-Books, Hörbücher & Mangas)", "Library folders (one directory path per line, e.g. for e-books, audiobooks & manga)")));
+  const ta = el("textarea");
+  ta.rows = 3;
+  ta.value = (S.config.folders || []).join("\n");
+  fFolders.append(ta);
+
+  const fExcl = el("div", "field");
+  fExcl.append(el("label", "", L("Von Scans ausschließen (Metadaten, Duplikate & BookBridge – Ordnername oder Pfad pro Zeile)", "Exclude from scans (Metadata, Duplicates & BookBridge — folder name or path per line)")));
+  const taExcl = el("textarea");
+  taExcl.rows = 2;
+  taExcl.placeholder = L("z. B. Kurzfassungen oder kompletter Ordnerpfad", "e.g. Summaries or full folder path");
+  taExcl.value = (S.config.excludeDirs || []).join("\n");
+  fExcl.append(taExcl);
+
+  const credRow = el("div", "");
+  credRow.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:10px";
+  const fUser = el("div", "field"), iUser = el("input");
+  iUser.value = S.config.syncUser || "regal";
+  fUser.append(el("label", "", L("KOReader Sync Benutzer", "KOReader Sync Username")), iUser);
+  const fPass = el("div", "field"), iPass = el("input");
+  iPass.type = "password";
+  iPass.autocomplete = "new-password";
+  iPass.placeholder = L("Unverändert (leer lassen)", "Unchanged (leave empty)");
+  fPass.append(el("label", "", L("KOReader Sync Passwort", "KOReader Sync Password")), iPass);
+  credRow.append(fUser, fPass);
+
+  const saveBtn = el("button", "btn-primary", L("Einstellungen speichern & neu scannen", "Save settings & rescan"));
+  saveBtn.onclick = async () => {
+    saveBtn.textContent = L("Speichere…", "Saving…");
+    const folders = ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const excludeDirs = taExcl.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const cfg = { folders, excludeDirs, syncUser: iUser.value.trim() };
+    const pw = iPass.value.trim();
+    if (pw) cfg.syncPass = pw; // nur senden, wenn ein neues Passwort eingegeben wurde
+    const res = await fetch("/api/config", { method: "POST", body: JSON.stringify(cfg) });
+    if (!res.ok) {
+      const msg = res.status === 403
+        ? L("Einstellungen können nur lokal am PC geändert werden", "Settings can only be changed locally on the host PC")
+        : (await res.text().catch(() => "")).trim() || L("Fehler beim Speichern – erneut versuchen", "Save failed — try again");
+      saveBtn.textContent = msg;
+      return;
+    }
+    const adopt = applyState(await res.json());
+    closeModal();
+    afterStateApplied(adopt);
+    toast(L("Gespeichert & Bibliothek aktualisiert", "Saved & library updated"));
+  };
+
+  const secTools = el("div", "");
+  secTools.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)";
+  const toolTxt = el("div", "");
+  toolTxt.style.cssText = "min-width:0;flex:1";
+  const toolTitle = el("b", "", L("Bibliothek aufräumen", "Library maintenance"));
+  toolTitle.style.cssText = "display:block;font-size:13px";
+  const toolSub = el("span", "", L("Findet doppelte Hörbücher & E-Books mit Speicherort und Ordner-Sprung.", "Finds duplicate audiobooks & e-books and fixes missing metadata/covers."));
+  toolSub.style.cssText = "display:block;font-size:12px;color:var(--text-2);margin-top:2px";
+  toolTxt.append(toolTitle, toolSub);
+  const toolBtns = el("div", "");
+  toolBtns.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+  if (typeof openBatchLookupModal === "function") {
+    const metaBtn = el("button", "btn-secondary", L("Metadaten-Scan", "Metadata scan"));
+    metaBtn.type = "button";
+    metaBtn.onclick = () => openBatchLookupModal();
+    toolBtns.append(metaBtn);
+  }
+  const dupeBtn = el("button", "btn-secondary", L("Nach Duplikaten suchen", "Find duplicates"));
+  dupeBtn.type = "button";
+  dupeBtn.onclick = () => openDupesModal();
+  toolBtns.append(dupeBtn);
+  secTools.append(toolTxt, toolBtns);
+
+  m.append(h, fLang, secSync, fFolders, fExcl, credRow, saveBtn, secTools);
+  $("modal-bg").classList.add("open");
+}
+
+async function revealBookInFolder(bookId) {
+  try {
+    const res = await fetch(`/api/reveal/${encodeURIComponent(bookId)}`, { method: "POST" });
+    if (!res.ok) {
+      const msg = (await res.text()).trim();
+      toast(msg || L("Ordner konnte nicht geöffnet werden", "Could not open folder"));
+      return;
+    }
+    toast(L("Im Explorer geöffnet", "Opened in file manager"));
+  } catch {
+    toast(L("Verbindungsfehler", "Connection error"));
+  }
+}
+
+async function openDupesModal() {
+  const m = $("modal");
+  m.style.maxWidth = "820px";
+  m.replaceChildren();
+
+  const closeAll = () => {
+    m.style.maxWidth = "";
+    closeModal();
+  };
+
+  const h = el("div", "drawer-head");
+  h.append(el("h3", "", L("Duplikate suchen", "Find Duplicates")), closeBtn(closeAll));
+
+  const bar = el("div", "");
+  bar.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+  const qInp = el("input");
+  qInp.type = "search";
+  qInp.placeholder = L("Duplikate filtern (Titel, Autor, Pfad)…", "Filter duplicates (title, author, path)…");
+  qInp.style.cssText = "flex:1;min-width:180px;height:36px;padding:0 11px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border-strong);color:var(--text);font-size:13px";
+
+  const typeSel = el("select");
+  typeSel.style.cssText = "height:36px;padding:0 10px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border-strong);color:var(--text);font-size:12.5px";
+  [["all", L("Alle Medien", "All media")], ["audio", L("Nur Hörbücher", "Audiobooks only")], ["ebook", L("Nur E-Books", "E-books only")]].forEach(([v, lbl]) => {
+    const o = el("option", "", lbl); o.value = v; typeSel.append(o);
+  });
+
+  const smartBtn = el("button", "btn-secondary", L("Überflüssige vorauswählen", "Auto-select redundant"));
+  smartBtn.type = "button";
+  smartBtn.title = L("Behält pro Gruppe die beste Kopie (Stand / BookBridge / M4B / größte Datei) und markiert alle anderen", "Keeps the best copy per group (progress / BookBridge / M4B / largest) and selects the rest");
+
+  const refreshBtn = el("button", "btn-secondary", L("Neu prüfen", "Recheck"));
+  refreshBtn.type = "button";
+  bar.append(qInp, typeSel, smartBtn, refreshBtn);
+
+  const summary = el("div", "", L("Suche nach doppelten Titeln und identischen Dateien …", "Scanning for duplicate titles and identical files…"));
+  summary.style.cssText = "font-size:12.5px;color:var(--text-2)";
+
+  const list = el("div", "");
+  list.style.cssText = "display:flex;flex-direction:column;gap:12px;max-height:390px;overflow-y:auto;padding-right:2px";
+
+  const foot = el("div", "dupe-foot");
+  const selInfo = el("div", "");
+  selInfo.style.cssText = "font-size:12.5px;color:var(--text-2)";
+  const footBtns = el("div", "");
+  footBtns.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap";
+  const clearSelBtn = el("button", "btn-secondary", L("Auswahl leeren", "Clear selection"));
+  clearSelBtn.type = "button";
+  const bulkDelBtn = el("button", "btn-danger", L("Ausgewählte in Papierkorb (0)", "Move selected to Trash (0)"));
+  bulkDelBtn.type = "button";
+  bulkDelBtn.style.height = "34px";
+  bulkDelBtn.style.padding = "0 14px";
+  footBtns.append(clearSelBtn, bulkDelBtn);
+  foot.append(selInfo, footBtns);
+
+  m.append(h, bar, summary, list, foot);
+  $("modal-bg").classList.add("open");
+
+  let groups = [], lastDupeExcluded = 0;
+  const selectedIds = new Set();
+
+  const itemById = id => {
+    for (const g of groups) {
+      const found = g.items.find(x => x.id === id);
+      if (found) return found;
+    }
+    return null;
+  };
+
+  const updateSelectionUI = () => {
+    let bytes = 0;
+    for (const id of selectedIds) {
+      const it = itemById(id);
+      if (it) bytes += it.size || 0;
+    }
+    const n = selectedIds.size;
+    selInfo.textContent = n
+      ? L(`${n} ausgewählt · ca. ${fmtSize(bytes)} werden frei`, `${n} selected · approx. ${fmtSize(bytes)} freed`)
+      : L("Klicke links auf die Checkboxen, um mehrere Duplikate gleichzeitig zu löschen.", "Use the checkboxes on the left to remove multiple duplicates at once.");
+    clearSelBtn.disabled = n === 0;
+    bulkDelBtn.disabled = n === 0;
+    bulkDelBtn.textContent = L(`Ausgewählte in Papierkorb (${n})`, `Move selected to Trash (${n})`);
+  };
+
+  const getFilteredGroups = () => {
+    const q = qInp.value.trim().toLowerCase();
+    const kind = typeSel.value;
+    return groups.filter(g => {
+      if (kind === "audio" && !g.audio) return false;
+      if (kind === "ebook" && g.audio) return false;
+      if (!q) return true;
+      return g.items.some(it => `${it.title} ${it.author} ${it.path} ${g.reason}`.toLowerCase().includes(q));
+    });
+  };
+
+  const itemQuality = it => {
+    let sc = 0;
+    if (it.finished) sc += 10000;
+    if (it.progress > 0.005) sc += 5000 + Math.round(it.progress * 1000);
+    if (it.paired) sc += 3000;
+    if (it.format === "M4B" || it.format === "EPUB") sc += 500;
+    if (it.hasCover) sc += 100;
+    sc += Math.min(400, Math.round((it.size || 0) / (1024 * 1024)));
+    return sc;
+  };
+
+  smartBtn.onclick = () => {
+    const vis = getFilteredGroups();
+    for (const g of vis) {
+      if (g.items.length < 2) continue;
+      let best = g.items[0];
+      for (const it of g.items) {
+        if (itemQuality(it) > itemQuality(best)) best = it;
+      }
+      for (const it of g.items) {
+        if (it.id === best.id) selectedIds.delete(it.id);
+        else selectedIds.add(it.id);
+      }
+    }
+    renderGroups();
+  };
+
+  clearSelBtn.onclick = () => {
+    selectedIds.clear();
+    renderGroups();
+  };
+
+  const deleteIds = async (ids, triggerBtn = null) => {
+    if (!ids.length) return;
+    const sample = ids.slice(0, 4).map(id => itemById(id)?.title || id).join("\n• ");
+    const more = ids.length > 4 ? L(`\n… und ${ids.length - 4} weitere`, `\n… and ${ids.length - 4} more`) : "";
+    const msg = ids.length === 1
+      ? L(`Dieses Duplikat wirklich in den Papierkorb verschieben?\n\n${itemById(ids[0])?.title || ""}\n${itemById(ids[0])?.path || ""}`, `Move this duplicate to Trash?\n\n${itemById(ids[0])?.title || ""}\n${itemById(ids[0])?.path || ""}`)
+      : L(`${ids.length} ausgewählte Einträge wirklich in den Papierkorb verschieben?\n\n• ${sample}${more}`, `Move ${ids.length} selected items to Trash?\n\n• ${sample}${more}`);
+    if (!confirm(msg)) return;
+
+    const origText = triggerBtn ? triggerBtn.textContent : "";
+    if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = L("Lösche …", "Deleting…"); }
+    bulkDelBtn.disabled = true;
+
+    try {
+      const res = await fetch("/api/delete-batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids })
+      });
+      if (!res.ok) {
+        const errTxt = (await res.text()).trim();
+        toast(errTxt || L("Löschen fehlgeschlagen", "Delete failed"));
+        if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = origText; }
+        updateSelectionUI();
+        return;
+      }
+      const data = await res.json();
+      ids.forEach(id => selectedIds.delete(id));
+      await loadState();
+      toast(L(`${data.deleted || ids.length} Eintrag/Einträge in Papierkorb verschoben`, `Moved ${data.deleted || ids.length} item(s) to Trash`));
+      await loadDupes();
+    } catch {
+      toast(L("Verbindungsfehler", "Connection error"));
+      if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = origText; }
+      updateSelectionUI();
+    }
+  };
+
+  bulkDelBtn.onclick = () => deleteIds([...selectedIds], bulkDelBtn);
+
+  const renderGroups = () => {
+    list.replaceChildren();
+    const filtered = getFilteredGroups();
+    const extraBytes = filtered.reduce((acc, g) => acc + (g.wastedBytes || 0), 0);
+    const exNote = lastDupeExcluded > 0 ? ` · ${lastDupeExcluded} ${L("ausgeschlossen", "excluded")}` : "";
+    summary.textContent = filtered.length
+      ? L(`${filtered.length} Duplikat-Gruppe(n) · ca. ${fmtSize(extraBytes)} mehrfach belegt${exNote}`, `${filtered.length} duplicate group(s) · approx. ${fmtSize(extraBytes)} redundant${exNote}`)
+      : L(`Keine Duplikate für diesen Filter gefunden${exNote}.`, `No duplicates found for this filter${exNote}.`);
+
+    filtered.forEach(g => {
+      const box = el("div", "dupe-group");
+      const gh = el("div", "dupe-ghead");
+      gh.append(
+        el("b", "", `${g.title}${g.author ? " — " + g.author : ""}`),
+        el("span", "dupe-reason", `${g.items.length}× · ${g.reason}`)
+      );
+      box.append(gh);
+
+      g.items.forEach(it => {
+        const checked = selectedIds.has(it.id);
+        const row = el("div", `dupe-item ${checked ? "selected" : ""}`);
+
+        const chk = el("input", "dupe-chk");
+        chk.type = "checkbox";
+        chk.checked = checked;
+        const toggleItem = on => {
+          if (on) selectedIds.add(it.id);
+          else selectedIds.delete(it.id);
+          chk.checked = on;
+          row.classList.toggle("selected", on);
+          updateSelectionUI();
+        };
+        chk.onclick = e => { e.stopPropagation(); toggleItem(chk.checked); };
+        row.onclick = e => {
+          if (e.target.closest("button") || e.target.closest(".d-path")) return;
+          toggleItem(!selectedIds.has(it.id));
+        };
+
+        const img = el("img", `dupe-thumb ${it.audio ? "sq" : ""}`);
+        if (it.hasCover) img.src = `/cover/${it.id}?v=${it.coverVersion || 1}`;
+
+        const meta = el("div", "dupe-meta");
+        meta.append(el("div", "d-title", it.title));
+
+        const sub = el("div", "d-sub");
+        const parts = [it.format];
+        if (it.tracks > 1) parts.push(`${it.tracks} ${L("Dateien", "files")}`);
+        if (it.duration > 0) parts.push(fmtTime(it.duration));
+        if (it.size > 0) parts.push(fmtSize(it.size));
+        if (it.shelf) parts.push(`${L("Ordner", "Folder")}: ${it.shelf}`);
+        sub.append(document.createTextNode(parts.join(" · ")));
+
+        if (it.finished) sub.append(el("span", "dupe-badge-prog", L("Fertig", "Finished")));
+        else if (it.progress > 0.005) sub.append(el("span", "dupe-badge-prog", `${Math.round(it.progress * 100)} %`));
+        if (it.paired) sub.append(el("span", "dupe-badge-prog", "BookBridge"));
+
+        const pEl = el("div", "d-path", it.path);
+        meta.append(sub, pEl);
+
+        const acts = el("div", "dupe-acts");
+        const revBtn = el("button", "btn-secondary", L("In Ordner anzeigen", "Show in folder"));
+        revBtn.type = "button";
+        revBtn.onclick = e => { e.stopPropagation(); revealBookInFolder(it.id); };
+
+        const delBtn = el("button", "btn-danger", L("In Papierkorb", "Move to Trash"));
+        delBtn.type = "button";
+        delBtn.onclick = e => { e.stopPropagation(); deleteIds([it.id], delBtn); };
+
+        acts.append(revBtn, delBtn);
+        row.append(chk, img, meta, acts);
+        box.append(row);
+      });
+      list.append(box);
+    });
+    updateSelectionUI();
+  };
+
+  const loadDupes = async () => {
+    refreshBtn.disabled = true;
+    list.replaceChildren(el("div", "", L("Analysiere Bibliothek …", "Analyzing library…")));
+    try {
+      const res = await fetch("/api/dupes", { cache: "no-store" });
+      const data = await res.json();
+      groups = Array.isArray(data.groups) ? data.groups : [];
+      lastDupeExcluded = data.excluded || 0;
+      const validIds = new Set(groups.flatMap(g => g.items.map(it => it.id)));
+      for (const id of [...selectedIds]) {
+        if (!validIds.has(id)) selectedIds.delete(id);
+      }
+      renderGroups();
+    } catch {
+      summary.textContent = L("Fehler beim Laden der Duplikate.", "Failed to load duplicates.");
+      list.replaceChildren();
+    } finally {
+      refreshBtn.disabled = false;
+    }
+  };
+
+  qInp.oninput = renderGroups;
+  typeSel.onchange = renderGroups;
+  refreshBtn.onclick = loadDupes;
+  await loadDupes();
+}
+
+// ---------------- BookBridge Lücken- & Verknüpfungs-Scanner ----------------
+
+async function openBookBridgeModal(initialTab = "missing-ebook") {
+  const m = $("modal");
+  m.style.maxWidth = "860px";
+  m.replaceChildren();
+
+  const closeAll = () => {
+    m.style.maxWidth = "";
+    closeModal();
+  };
+
+  const h = el("div", "drawer-head");
+  h.append(el("h3", "", L("BookBridge — Lücken & Verknüpfungen", "BookBridge — Gaps & Links")), closeBtn(closeAll));
+
+  let activeTab = initialTab; // missing-ebook | missing-audio | paired
+  const tabsRow = el("div", "bb-tabs");
+  const tabBtns = {};
+  [
+    ["missing-ebook", L("Fehlendes E-Book", "Missing E-Book")],
+    ["missing-audio", L("Fehlendes Hörbuch", "Missing Audiobook")],
+    ["paired", L("Verknüpft", "Linked")]
+  ].forEach(([key, lbl]) => {
+    const b = el("button", `pill ${activeTab === key ? "active" : ""}`, lbl);
+    b.type = "button";
+    b.onclick = () => {
+      activeTab = key;
+      Object.entries(tabBtns).forEach(([k, elBtn]) => elBtn.classList.toggle("active", k === activeTab));
+      renderList();
+    };
+    tabBtns[key] = b;
+    tabsRow.append(b);
+  });
+
+  const bar = el("div", "");
+  bar.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+  const qInp = el("input");
+  qInp.type = "search";
+  qInp.placeholder = L("Titel, Autor, Serie oder Ordner filtern…", "Filter title, author, series, or folder…");
+  qInp.style.cssText = "flex:1;min-width:190px;height:36px;padding:0 11px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border-strong);color:var(--text);font-size:13px";
+
+  const statusSel = el("select");
+  statusSel.style.cssText = "height:36px;padding:0 10px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border-strong);color:var(--text);font-size:12.5px";
+  [
+    ["all", L("Alle Titel", "All titles")],
+    ["started", L("Gestartet / Aktiv", "Started / Active")],
+    ["unstarted", L("Noch ungestartet", "Not started")],
+    ["suggested", L("Im Bestand gefunden", "Found in library")]
+  ].forEach(([v, lbl]) => {
+    const o = el("option", "", lbl); o.value = v; statusSel.append(o);
+  });
+
+  const copyListBtn = el("button", "btn-secondary", L("Liste kopieren", "Copy list"));
+  copyListBtn.type = "button";
+  copyListBtn.title = L("Alle aktuell gefilterten fehlenden Titel in die Zwischenablage kopieren", "Copy all currently filtered missing titles to clipboard");
+
+  const refreshBtn = el("button", "btn-secondary", L("Neu scannen", "Rescan"));
+  refreshBtn.type = "button";
+  bar.append(qInp, statusSel, copyListBtn, refreshBtn);
+
+  const summary = el("div", "", L("Scanne Bibliothek nach BookBridge-Lücken …", "Scanning library for BookBridge gaps…"));
+  summary.style.cssText = "font-size:12.5px;color:var(--text-2)";
+
+  const list = el("div", "");
+  list.style.cssText = "display:flex;flex-direction:column;gap:9px;max-height:430px;overflow-y:auto;padding-right:2px";
+
+  m.append(h, tabsRow, bar, summary, list);
+  $("modal-bg").classList.add("open");
+
+  let scanData = { missingEbook: [], missingAudio: [], paired: [], excludedCount: 0 };
+  let currentFiltered = [];
+
+  const matchesFilter = (it, q, st) => {
+    if (st === "started" && !(it.progress > 0.005 || it.finished)) return false;
+    if (st === "unstarted" && (it.progress > 0.005 || it.finished)) return false;
+    if (st === "suggested" && !it.suggestedId) return false;
+    if (!q) return true;
+    const hay = `${it.title} ${it.author} ${it.series || ""} ${it.shelf || ""} ${it.path || ""}`.toLowerCase();
+    return hay.includes(q);
+  };
+
+  const renderMissingRow = it => {
+    const row = el("div", "bb-row");
+    const img = el("img", `bb-thumb ${it.audio ? "sq" : ""}`);
+    if (it.hasCover) img.src = `/cover/${it.id}?v=${it.coverVersion || 1}`;
+
+    const info = el("div", "bb-info");
+    info.append(el("b", "", it.title));
+
+    const sub = el("div", "bb-sub");
+    const parts = [it.author || L("Unbekannter Autor", "Unknown author"), it.format];
+    if (it.series) parts.push(it.seriesIndex ? `${it.series} #${it.seriesIndex}` : it.series);
+    if (it.duration > 0) parts.push(fmtTime(it.duration));
+    if (it.shelf) parts.push(`${L("Ordner", "Folder")}: ${it.shelf}`);
+    sub.append(document.createTextNode(parts.join(" · ")));
+    if (it.finished) sub.append(el("span", "dupe-badge-prog", L("Fertig", "Finished")));
+    else if (it.progress > 0.005) sub.append(el("span", "dupe-badge-prog", `${Math.round(it.progress * 100)} %`));
+    info.append(sub);
+
+    if (it.suggestedId) {
+      info.append(el("div", "bb-hint", L(`Passendes Gegenstück im Bestand: ${it.suggestedTitle}`, `Matching counterpart in library: ${it.suggestedTitle}`)));
+    }
+
+    const acts = el("div", "bb-acts");
+    if (it.suggestedId) {
+      const linkBtn = el("button", "btn-primary", L("Verknüpfen", "Link"));
+      linkBtn.type = "button";
+      linkBtn.onclick = async () => {
+        linkBtn.disabled = true;
+        await fetch(`/api/meta/${it.id}`, { method: "POST", body: JSON.stringify({ pairedId: it.suggestedId }) });
+        await loadState();
+        toast(L("BookBridge verknüpft", "BookBridge linked"));
+        await loadScan();
+      };
+      acts.append(linkBtn);
+    }
+
+    const cpBtn = el("button", "btn-secondary", L("Suche kopieren", "Copy query"));
+    cpBtn.type = "button";
+    cpBtn.onclick = () => {
+      navigator.clipboard?.writeText(it.searchQuery || `${it.title} ${it.author}`.trim());
+      toast(`${L("Kopiert", "Copied")}: ${it.searchQuery || it.title}`);
+    };
+
+    const openBtn = el("button", "btn-secondary", L("Öffnen", "Open"));
+    openBtn.type = "button";
+    openBtn.onclick = () => {
+      closeAll();
+      openDrawer(it.id);
+    };
+
+    acts.append(cpBtn, openBtn);
+    row.append(img, info, acts);
+    return row;
+  };
+
+  const renderPairRow = pair => {
+    const row = el("div", "bb-pair");
+    const buildSide = (it, label) => {
+      const box = el("div", "bb-side");
+      const img = el("img", `bb-thumb ${it.audio ? "sq" : ""}`);
+      if (it.hasCover) img.src = `/cover/${it.id}?v=${it.coverVersion || 1}`;
+      const txt = el("div", "bb-side-txt");
+      txt.append(
+        el("b", "", it.title),
+        el("span", "", `${label} (${it.format}) · ${it.finished ? L("Fertig", "Finished") : (it.progress > 0.005 ? Math.round(it.progress * 100) + " %" : "0 %")}`)
+      );
+      box.append(img, txt);
+      return box;
+    };
+
+    const arrow = el("div", "", "⇄");
+    arrow.style.cssText = "font-weight:700;color:var(--accent);text-align:center";
+
+    const acts = el("div", "bb-acts");
+    const openBtn = el("button", "btn-secondary", "Details");
+    openBtn.type = "button";
+    openBtn.onclick = () => { closeAll(); openDrawer(pair.audio.id); };
+
+    const unlinkBtn = el("button", "btn-secondary", L("Trennen", "Unlink"));
+    unlinkBtn.type = "button";
+    unlinkBtn.onclick = async () => {
+      unlinkBtn.disabled = true;
+      await fetch(`/api/meta/${pair.audio.id}`, { method: "POST", body: JSON.stringify({ pairedId: "" }) });
+      await loadState();
+      toast(L("Verknüpfung gelöst", "Unlinked"));
+      await loadScan();
+    };
+    acts.append(openBtn, unlinkBtn);
+    row.append(buildSide(pair.audio, L("Hörbuch", "Audiobook")), arrow, buildSide(pair.ebook, "E-Book"), acts);
+    return row;
+  };
+
+  const renderList = () => {
+    list.replaceChildren();
+    const q = qInp.value.trim().toLowerCase();
+    const st = statusSel.value;
+    const exNote = scanData.excludedCount > 0 ? L(` · ${scanData.excludedCount} ausgeschlossene Titel ignoriert`, ` · ${scanData.excludedCount} excluded titles ignored`) : "";
+
+    statusSel.hidden = activeTab === "paired";
+    copyListBtn.hidden = activeTab === "paired";
+
+    if (activeTab === "paired") {
+      const pairs = (scanData.paired || []).filter(p => {
+        if (!q) return true;
+        return `${p.audio.title} ${p.audio.author} ${p.ebook.title} ${p.ebook.author}`.toLowerCase().includes(q);
+      });
+      currentFiltered = [];
+      summary.textContent = L(`${pairs.length} aktive BookBridge-Verknüpfung(en)${exNote}`, `${pairs.length} active BookBridge link(s)${exNote}`);
+      if (!pairs.length) {
+        list.append(el("div", "", L("Keine verknüpften Bücher gefunden.", "No linked books found.")));
+        return;
+      }
+      pairs.forEach(p => list.append(renderPairRow(p)));
+      return;
+    }
+
+    const source = activeTab === "missing-ebook" ? (scanData.missingEbook || []) : (scanData.missingAudio || []);
+    const items = source.filter(it => matchesFilter(it, q, st));
+    currentFiltered = items;
+
+    const what = activeTab === "missing-ebook" ? L("Hörbücher ohne E-Book", "audiobooks without e-book") : L("E-Books ohne Hörbuch", "e-books without audiobook");
+    summary.textContent = `${items.length} ${what}${exNote}`;
+    if (!items.length) {
+      list.append(el("div", "", L("Keine Treffer für diesen Filter.", "No matches for this filter.")));
+      return;
+    }
+    items.forEach(it => list.append(renderMissingRow(it)));
+  };
+
+  copyListBtn.onclick = () => {
+    if (!currentFiltered.length) return;
+    const lines = currentFiltered.map(it => it.author ? `${it.author} - ${it.title}` : it.title);
+    navigator.clipboard?.writeText(lines.join("\n"));
+    toast(L(`${lines.length} Titel in Zwischenablage kopiert`, `Copied ${lines.length} titles to clipboard`));
+  };
+
+  const loadScan = async () => {
+    refreshBtn.disabled = true;
+    list.replaceChildren(el("div", "", L("Scanne Bibliothek …", "Scanning library…")));
+    try {
+      const res = await fetch("/api/bridge/scan", { cache: "no-store" });
+      scanData = await res.json();
+      tabBtns["missing-ebook"].textContent = `${L("Fehlendes E-Book", "Missing E-Book")} (${(scanData.missingEbook || []).length})`;
+      tabBtns["missing-audio"].textContent = `${L("Fehlendes Hörbuch", "Missing Audiobook")} (${(scanData.missingAudio || []).length})`;
+      tabBtns["paired"].textContent = `${L("Verknüpft", "Linked")} (${(scanData.paired || []).length})`;
+      renderList();
+    } catch {
+      summary.textContent = L("Fehler beim BookBridge-Scan.", "BookBridge scan failed.");
+      list.replaceChildren();
+    } finally {
+      refreshBtn.disabled = false;
+    }
+  };
+
+  qInp.oninput = renderList;
+  statusSel.onchange = renderList;
+  refreshBtn.onclick = loadScan;
+  await loadScan();
+}
+
+// ---------------- Upload & Drag-and-Drop ----------------
+
+async function uploadFiles(fileList) {
+  if (!fileList || !fileList.length) return;
+  const fd = new FormData();
+  const files = [...fileList];
+  // Wenn mehrere MP3s gleichzeitig hochgeladen werden, nach Ordnername fragen
+  const mp3Count = files.filter(f => /\.(mp3|m4a|ogg|opus|flac)$/i.test(f.name)).length;
+  if (mp3Count > 1) {
+    const folder = prompt(L("Hörbuch-Ordnername für diese Dateien:", "Audiobook folder name for these files:"), files[0].name.replace(/\.[^.]+$/, ""));
+    if (folder) fd.append("folder", folder);
+  }
+  files.forEach(f => fd.append("files", f));
+  toast(L(`Importiere ${files.length} Datei(en)…`, `Importing ${files.length} file(s)…`));
+  const res = await fetch("/api/upload", { method: "POST", body: fd });
+  const json = await res.json();
+  await loadState();
+  toast(L(`${json.saved} Datei(en) importiert`, `Imported ${json.saved} file(s)`));
+}
+
+// ---------------- Init & Bindings ----------------
+
+// Übernimmt einen Server-Stand. Positionen werden zusammengeführt (neueres "at" gewinnt),
+// curBook zeigt danach auf das aktuelle Book-Objekt (C8). Liefert ggf. einen neueren
+// Remote-Stand für das laufende Buch zurück.
+function applyState(data) {
+  const prevPos = S.pos || {};
+  S = {
+    books: Array.isArray(data.books) ? data.books : [],
+    pos: prevPos,
+    bookmarks: data.bookmarks || {},
+    kosync: data.kosync || {},
+    config: data.config || { folders: [], syncUser: "regal", hasSyncPass: true },
+    lanIP: data.lanIP || "127.0.0.1"
+  };
+  const { adopt } = mergePositions(data.pos || {});
+  if (curBook) {
+    const nb = bookById(curBook.id);
+    if (nb) curBook = nb;
+  }
+  return adopt;
+}
+
+function afterStateApplied(adopt) {
+  render();
+  updatePlayerUI();
+  if (curBook) {
+    updateMediaSession();
+    const box = $("chapters");
+    if (!box.hidden) { box.dataset.key = ""; renderChapters(); }
+  }
+  if (adopt) adoptForCurrent(adopt);
+}
+
+async function loadState() {
+  try {
+    const res = await fetch("/api/state");
+    if (!res.ok) throw new Error(`${L("Server-Antwort", "Server response")}: HTTP ${res.status}`);
+    afterStateApplied(applyState(await res.json()));
+  } catch (err) {
+    renderNav();
+    const em = el("div", "empty");
+    em.append(el("h3", "", L("Fehler beim Laden", "Failed to load")), el("p", "", err && err.message ? err.message : L("Unbekannter Fehler", "Unknown error")));
+    $("view").replaceChildren(em);
+    console.error(err);
+  }
+}
+
+function initIcons() {
+  $("ctl-back").innerHTML = ICONS.back15;
+  $("ctl-pp").innerHTML = ICONS.play;
+  $("ctl-fwd").innerHTML = ICONS.fwd30;
+  $("ctl-bm").innerHTML = ICONS.bookmark;
+  $("ctl-expand").innerHTML = ICONS.expand;
+  $("np-close").innerHTML = ICONS.down;
+  $("np-info").innerHTML = ICONS.info;
+  $("np-prev").innerHTML = ICONS.prev;
+  $("np-back").innerHTML = ICONS.back15;
+  $("np-pp").innerHTML = ICONS.play;
+  $("np-fwd").innerHTML = ICONS.fwd30;
+  $("np-next").innerHTML = ICONS.next;
+  $("np-bm").innerHTML = `${ICONS.bookmark}<span>${L("Lesezeichen", "Bookmark")}</span>`;
+  updateSleepLabels();
+}
+
+function initEvents() {
+  $("search").oninput = render;
+  $("btn-rescan").onclick = async () => {
+    toast(L("Scanne Bibliothek…", "Scanning library…"));
+    const res = await fetch("/api/rescan", { method: "POST" });
+    afterStateApplied(applyState(await res.json()));
+    toast(L(`${S.books.length} Titel geladen`, `Loaded ${S.books.length} titles`));
+  };
+  $("btn-theme").onclick = openSkinModal;
+  $("btn-bridge-side").onclick = () => openBookBridgeModal();
+  $("btn-skins-side").onclick = openSkinModal;
+  let savedSkin = null;
+  try { savedSkin = localStorage.getItem("regalSkin"); } catch {}
+  if (!savedSkin) {
+    savedSkin = localStorage.regalTheme === "light" ? "modern-light" : "modern-dark";
+  }
+  applySkin(savedSkin, false);
+  loadSkins();
+
+  $("btn-settings-top").onclick = openSettingsModal;
+  $("btn-settings-side").onclick = openSettingsModal;
+  $("btn-sync-pill").onclick = openSettingsModal;
+  $("btn-upload-side").onclick = () => $("file-picker").click();
+
+  $("ctl-pp").onclick = togglePlay;
+  $("np-pp").onclick = togglePlay;
+  $("ctl-back").onclick = () => skipBy(-15);
+  $("np-back").onclick = () => skipBy(-15);
+  $("ctl-fwd").onclick = () => skipBy(30);
+  $("np-fwd").onclick = () => skipBy(30);
+  $("np-prev").onclick = prevSegment;
+  $("np-next").onclick = nextSegment;
+
+  $("ctl-speed").onclick = openSpeedModal;
+  $("np-speed").onclick = openSpeedModal;
+  $("ctl-sleep").onclick = openSleepModal;
+  $("np-sleep").onclick = openSleepModal;
+  $("ctl-bm").onclick = addBookmarkPrompt;
+  $("np-bm").onclick = addBookmarkPrompt;
+
+  $("dock-open-np").onclick = () => $("np").classList.add("open");
+  $("ctl-expand").onclick = () => $("np").classList.add("open");
+  $("np-close").onclick = () => $("np").classList.remove("open");
+  $("np-info").onclick = () => { $("np").classList.remove("open"); if (curBook) openDrawer(curBook.id); };
+  $("np-chap-btn").onclick = () => { if (!$("ctl-list").hidden) return toggleChapters(); $("np").classList.remove("open"); if (curBook) openDrawer(curBook.id); };
+
+  $("drawer-bg").onclick = e => { if (e.target === $("drawer-bg")) closeDrawer(); };
+  $("modal-bg").onclick = e => { if (e.target === $("modal-bg")) closeModal(); };
+
+  initVolume();
+  $("ctl-prev").innerHTML = ICONS.prev;
+  $("ctl-next").innerHTML = ICONS.next;
+  $("ctl-prev").onclick = prevSegment;
+  $("ctl-next").onclick = nextSegment;
+  $("ctl-list").onclick = toggleChapters;
+  for (const id of ["t-rem", "np-rem"]) {
+    $(id).title = L("Kapitel- oder Gesamtzeit anzeigen", "Toggle chapter or total remaining time");
+    $(id).onclick = () => {
+      chapMode = !chapMode;
+      try { localStorage.setItem("regalTimeMode", chapMode ? "chapter" : "total"); } catch {}
+      updateScrubBars();
+    };
+  }
+  document.addEventListener("pointerdown", e => {
+    if (!e.target.closest("#chapters, #ctl-list, #np-chap-btn")) $("chapters").hidden = true;
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") $("chapters").hidden = true; });
+  bindScrub($("dock-scrub"));
+  bindScrub($("np-scrub"));
+
+  $("file-picker").onchange = e => { uploadFiles(e.target.files); e.target.value = ""; };
+  $("cover-picker").onchange = async e => {
+    const file = e.target.files[0];
+    const id = coverUploadBookId;
+    if (!file || !id) { e.target.value = ""; return; }
+    try {
+      const res = await fetch(`/api/cover/${id}`, { method: "POST", body: file });
+      if (!res.ok) {
+        toast(res.status === 400 ? L("Nur JPEG-, PNG-, WebP- oder GIF-Bilder sind erlaubt", "Only JPEG, PNG, WebP, or GIF images are allowed") : L("Cover-Upload fehlgeschlagen", "Cover upload failed"));
+        return;
+      }
+      const { coverVersion } = await res.json();
+      for (const bk of [bookById(id), curBook && curBook.id === id ? curBook : null]) {
+        if (bk) { bk.hasCover = true; bk.coverVersion = coverVersion; }
+      }
+      if (curBook && curBook.id === id) {
+        updatePlayerUI();
+        updateMediaSession();
+        extractCoverAccent(curBook);
+      }
+      render();
+      if (drawerBookId === id) openDrawer(id);
+      toast(L("Cover aktualisiert", "Cover updated"));
+    } catch {
+      toast(L("Cover-Upload fehlgeschlagen", "Cover upload failed"));
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  // Drag & Drop überall
+  let dragDepth = 0;
+  window.addEventListener("dragenter", e => { e.preventDefault(); dragDepth++; $("drop-overlay").classList.add("show"); });
+  window.addEventListener("dragleave", e => { e.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; $("drop-overlay").classList.remove("show"); } });
+  window.addEventListener("dragover", e => e.preventDefault());
+  window.addEventListener("drop", e => {
+    e.preventDefault(); dragDepth = 0; $("drop-overlay").classList.remove("show");
+    if (e.dataTransfer?.files?.length) uploadFiles(e.dataTransfer.files);
+  });
+
+  // Tastatur-Shortcuts
+  window.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) {
+      if (e.key === "Escape") e.target.blur();
+      return;
+    }
+    if (e.key === "/") { e.preventDefault(); $("search").focus(); }
+    else if (e.key === "Escape") { closeModal(); closeDrawer(); $("np").classList.remove("open"); }
+    else if (e.code === "Space" && curBook) { e.preventDefault(); togglePlay(); }
+    else if (e.key === "ArrowLeft" && curBook) { skipBy(-15); }
+    else if (e.key === "ArrowRight" && curBook) { skipBy(30); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && undoPoint) { e.preventDefault(); undoLastSeek(); }
+  });
+
+  window.addEventListener("scroll", () => $("topbar").classList.toggle("scrolled", window.scrollY > 8));
+  // C1: Position beim Verlassen sichern (Beacon/keepalive überlebt das Schließen des Tabs).
+  window.addEventListener("beforeunload", () => savePosition(true, true));
+  window.addEventListener("pagehide", () => savePosition(true, true));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") { savePosition(true, true); return; }
+    // D2/C5: wieder sichtbar -> Anzeige einmal auffrischen, Stand anderer Geräte abgleichen
+    if (curBook) { updateScrubBars(); updatePlayerUI(); }
+    updateSleepLabels();
+    if (uiDirty) { uiDirty = false; render(); }
+    syncRemotePositions();
+  });
+}
+
+initIcons();
+applyStaticI18n();
+initEvents();
+renderNav();
+loadState();
+</script>
+</body>
+</html>

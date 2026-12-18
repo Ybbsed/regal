@@ -1,0 +1,59 @@
+/*
+@name: Tageslicht-Lesezimmer
+@desc: Salbei, warmes Leinen, Walnuss & Messing
+@swatches: #ebe8df, #dce4db, #a6752b
+@theme-color: #ebe8df
+@base: light
+@dynamic-accent: false
+*/
+:root, [data-theme="light"], [data-theme="dark"] { --bg: #ebe8df; --surface: #f7f4ec; --surface-2: #e3e8e1; --surface-3: #d6dfd5; --border: rgba(54,45,34,.14); --border-strong: rgba(54,45,34,.28); --text: #2c241d; --text-2: #5b5146; --text-3: #877c6e; --accent-rgb: 154,107,36; --accent: #9a6b24; --accent-ink: #fffdf8; --sage: #dce4db; --font-serif: Georgia,"Palatino Linotype",Palatino,serif; color-scheme: light; }
+html, body { background: var(--bg); color: var(--text); }
+#ambient { background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(220,228,219,.75), transparent 72%); }
+aside.rail { background: var(--sage); backdrop-filter: none; border-right: 1px solid rgba(54,68,54,.2); }
+.brand-mark { border-radius: 8px; background: var(--accent); color: var(--accent-ink); }
+.brand-title { font: 700 18px/1 var(--font-serif); letter-spacing: .04em; }
+.nav-btn { border-radius: 8px; color: #3d473d; }
+.nav-btn:hover { background: rgba(255,255,255,.45); color: var(--text); }
+.nav-btn.active { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(44,36,29,.06); }
+.nav-count { background: rgba(154,107,36,.16); color: #6e4a14; padding: 1px 7px; border-radius: 99px; font-weight: 600; }
+.sync-pill { border-radius: 9px; background: var(--surface); border: 1px solid var(--border); }
+.sync-dot { background: #3b7a57; box-shadow: 0 0 0 3px rgba(59,122,87,.18); }
+.topbar { background: rgba(235,232,223,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+#search { border-radius: 8px; background: var(--surface); border: 1px solid var(--border-strong); }
+#search:focus { border-color: var(--accent); background: #fffdf9; }
+.icon-btn, .btn-secondary { border-radius: 8px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); }
+.icon-btn:hover, .btn-secondary:hover { background: var(--surface-2); }
+.btn-primary { border-radius: 8px; background: var(--accent); color: var(--accent-ink); border: 1px solid #7d5419; }
+.hero { border-radius: 12px; background: linear-gradient(135deg, var(--sage), var(--surface)); border: 1px solid var(--border-strong); box-shadow: 0 6px 20px rgba(44,36,29,.06); }
+.hero::after { display: none; }
+.hero h2 { font: 700 clamp(24px,3vw,36px)/1.12 var(--font-serif); }
+.prog-track { background: rgba(44,36,29,.14); }
+.sec-head h3 { font: 700 18px/1.2 var(--font-serif); color: var(--text); }
+.pill, .sort-select { border-radius: 8px; background: var(--surface); border: 1px solid var(--border-strong); }
+.pill.active { background: var(--accent); color: var(--accent-ink); border-color: #7d5419; }
+.row { padding: 6px 6px 18px; border-bottom: 7px solid #bfa17e; border-radius: 0 0 4px 4px; box-shadow: 0 4px 10px -4px rgba(68,48,24,.28); margin-bottom: 8px; }
+.artwork { box-shadow: 0 6px 16px rgba(44,36,29,.18); }
+.artwork.square { border-radius: 8px; }
+.artwork.book { border-radius: 3px 8px 8px 3px; }
+.card:hover .artwork { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(44,36,29,.24); }
+.art-badge, .art-paired { background: rgba(247,244,236,.92); color: var(--text); border: 1px solid var(--border-strong); backdrop-filter: none; }
+.art-paired { color: var(--accent); }
+.card-title { font-family: var(--font-serif); }
+.series-card { border-radius: 10px; background: var(--surface); border: 1px solid var(--border-strong); }
+#dock { border-radius: 12px; background: var(--sage); backdrop-filter: none; border: 1px solid rgba(54,68,54,.28); box-shadow: 0 12px 32px rgba(44,36,29,.16); }
+.dock-text b { font-family: var(--font-serif); }
+.ctl:hover { background: rgba(255,255,255,.5); color: var(--text); }
+.scrub-bg { background: rgba(44,36,29,.16); }
+.scrub-thumb { background: var(--accent); border: 2px solid var(--surface); }
+.scrub[data-tip]:hover::after { background: var(--text); color: var(--surface); }
+.chip-btn { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
+.chip-btn.on { background: rgba(154,107,36,.14); border-color: var(--accent); }
+#np-bg { opacity: .14; filter: blur(60px); }
+.np-title { font-family: var(--font-serif); }
+.np-chap { background: var(--surface); border-color: var(--border-strong); }
+.drawer, .modal, #chapters { background: var(--surface); border-color: var(--border-strong); }
+.drawer-hero h2, .modal h3 { font-family: var(--font-serif); }
+.bridge-card { background: linear-gradient(135deg, var(--sage), var(--surface)); border-color: rgba(154,107,36,.35); }
+.field input, .field textarea, .field select, .copy-box { background: #fffdf9; border-color: var(--border-strong); }
+#drop-overlay { background: rgba(44,36,29,.58); backdrop-filter: blur(4px); }
+.mob-nav { background: var(--sage); backdrop-filter: none; border-top: 1px solid var(--border-strong); }

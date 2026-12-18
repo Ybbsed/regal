@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -race -v ./...
+
+      - name: Build check (Windows)
+        if: runner.os == 'Windows'
+        run: go build -trimpath -ldflags="-s -w -H=windowsgui" -o Regal.exe .
+
+      - name: Build check (Linux)
+        if: runner.os == 'Linux'
+        run: go build -trimpath -ldflags="-s -w" -o regal .
