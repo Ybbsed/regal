@@ -63,7 +63,7 @@ func mangaGroupDir(filePath, libRoot string) string {
 }
 
 type mangaOrderKey struct {
-	tier int     // 1 = Volume (Band >= 1), 2 = Kapitel / reine Nummer, 3 = Band 0 / Special / Unnummeriert
+	tier int     // 1 = Volume (ab Band 0), 2 = Kapitel / reine Nummer, 3 = Special / Unnummeriert
 	num  float64 // extrahierte Band- oder Kapitelnummer
 	nat  string  // natuerlicher Tiebreaker ueber Dateiname
 }
@@ -80,9 +80,6 @@ func parseMangaFileOrder(filePath, mangaTitle string, folderHasExplicitVols bool
 	if m := reMangaVolTag.FindStringSubmatch(clean); m != nil {
 		if v, err := strconv.ParseFloat(m[1], 64); err == nil {
 			tier := 1
-			if v == 0 {
-				tier = 3
-			}
 			return mangaOrderKey{tier: tier, num: v, nat: nat}
 		}
 	}
@@ -90,9 +87,6 @@ func parseMangaFileOrder(filePath, mangaTitle string, folderHasExplicitVols bool
 	if m := reMangaChapTag.FindStringSubmatch(clean); m != nil {
 		if v, err := strconv.ParseFloat(m[1], 64); err == nil {
 			tier := 2
-			if v == 0 {
-				tier = 3
-			}
 			return mangaOrderKey{tier: tier, num: v, nat: nat}
 		}
 	}
@@ -117,9 +111,6 @@ func parseMangaFileOrder(filePath, mangaTitle string, folderHasExplicitVols bool
 			tier := 1
 			if folderHasExplicitVols {
 				tier = 2
-			}
-			if v == 0 {
-				tier = 3
 			}
 			return mangaOrderKey{tier: tier, num: v, nat: nat}
 		}

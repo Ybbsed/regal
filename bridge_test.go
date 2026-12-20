@@ -81,3 +81,29 @@ func TestScanBookBridgeExcludesConfiguredDirAndFindsGaps(t *testing.T) {
 		t.Fatalf("expected 1 missing audio (Stoner), got %+v", res.MissingAudio)
 	}
 }
+
+func TestExcludedDirPreserved(t *testing.T) {
+	tmp := t.TempDir()
+	bExcluded := &Book{
+		ID:    "b1",
+		Title: "Deep Work",
+		files: []string{filepath.Join(tmp, "Audiobooks", "Excluded", "Deep Work", "01.mp3")},
+	}
+	bNormal := &Book{
+		ID:    "b2",
+		Title: "Sample Guide",
+		files: []string{filepath.Join(tmp, "Audiobooks", "Regular", "Sample Guide", "01.mp3")},
+	}
+
+	if got := effectiveExcludeDirs(Config{}); len(got) != 0 {
+		t.Fatalf("empty config should have no default excludes, got %v", got)
+	}
+
+	excludes := effectiveExcludeDirs(Config{ExcludeDirs: []string{"Excluded"}})
+	if !isBookExcluded(bExcluded, excludes) {
+		t.Fatalf("expected excluded folder to be excluded")
+	}
+	if isBookExcluded(bNormal, excludes) {
+		t.Fatalf("book outside excluded folder must not be excluded")
+	}
+}

@@ -125,3 +125,40 @@ func TestMangaSortingCoversAndNestedFolders(t *testing.T) {
 		t.Fatalf("unexpected Failure Frame: %+v", ffb)
 	}
 }
+
+func TestMangaVolumeZeroOrdering(t *testing.T) {
+	b := &Book{
+		Title: "Jujutsu Kaisen",
+		Manga: true,
+		files: []string{
+			"Jujutsu Kaisen Special.cbz",
+			"Jujutsu Kaisen Ch 10.cbz",
+			"Jujutsu Kaisen v02.cbz",
+			"Jujutsu Kaisen Ch 0.cbz",
+			"Jujutsu Kaisen v01.cbz",
+			"Jujutsu Kaisen v00.cbz",
+		},
+		Names: []string{
+			"Jujutsu Kaisen Special.cbz",
+			"Jujutsu Kaisen Ch 10.cbz",
+			"Jujutsu Kaisen v02.cbz",
+			"Jujutsu Kaisen Ch 0.cbz",
+			"Jujutsu Kaisen v01.cbz",
+			"Jujutsu Kaisen v00.cbz",
+		},
+	}
+	sortMangaVolumes(b)
+	want := []string{
+		"Jujutsu Kaisen v00.cbz",
+		"Jujutsu Kaisen v01.cbz",
+		"Jujutsu Kaisen v02.cbz",
+		"Jujutsu Kaisen Ch 0.cbz",
+		"Jujutsu Kaisen Ch 10.cbz",
+		"Jujutsu Kaisen Special.cbz",
+	}
+	for i, w := range want {
+		if b.Names[i] != w {
+			t.Fatalf("order[%d] = %q, want %q (all=%v)", i, b.Names[i], w, b.Names)
+		}
+	}
+}
