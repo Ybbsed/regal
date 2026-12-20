@@ -834,7 +834,7 @@ let lang = (() => {
     const saved = localStorage.getItem("regalLang");
     if (saved === "de" || saved === "en") return saved;
   } catch {}
-  return (navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
+  return "en";
 })();
 const L = (de, en) => (lang === "de" ? de : en);
 
