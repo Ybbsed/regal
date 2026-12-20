@@ -133,7 +133,11 @@ func rescanLibrary() []*Book {
 			continue
 		}
 		_ = filepath.WalkDir(absDir, func(p string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() {
+			if err != nil {
+				log.Printf("WARNUNG: Pfad uebersprungen (%s): %v", p, err)
+				return nil
+			}
+			if d.IsDir() {
 				return nil
 			}
 			ext := strings.ToLower(filepath.Ext(p))

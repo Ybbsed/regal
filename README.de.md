@@ -38,4 +38,18 @@ go vet ./...
 go test -race -v ./...
 ```
 
-Sicherheitshinweise stehen in [SECURITY.md](SECURITY.md), Lizenzinfos in [LICENSE](LICENSE).
+---
+
+## Sicherheit & LAN-Betrieb
+
+Regal ist für **vertrauenswürdige lokale Netzwerke** gedacht: Ein `Host`-Guard schützt vor DNS-Rebinding, Admin-Endpunkte (`/api/config`, `/api/upload`, `/api/rescan`, `/api/lookup/*`, `/api/reveal/*`, `/api/delete*`) sind auf `localhost` beschränkt und mutierende API-Aufrufe prüfen Same-Origin/CSRF. Details stehen in [SECURITY.md](SECURITY.md).
+
+---
+
+## Integrationen & Credits
+
+* **[KOReader](https://github.com/koreader/koreader)** – Open-Source-E-Book-Reader (OPDS-Katalog & KOSync-Protokoll)
+* **[Open Library](https://openlibrary.org/)** & **Apple Books Search API** – Optionaler Online-Abgleich für Metadaten und Cover
+* **[Media DNA](https://github.com/Ybbsed/media-dna)** – Optionales lokales Cross-Media-Dashboard (liest den Fortschritt über `/api/state`)
+
+Lizenzinfos stehen in [LICENSE](LICENSE).

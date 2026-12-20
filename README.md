@@ -93,9 +93,18 @@ go test -race -v ./...
 ## Security & LAN Usage
 
 Regal is built for **trusted local networks**:
-* Directory configuration (`/api/config`), file-manager reveal, and file deletion are restricted to `localhost`.
+* A `Host` header guard prevents DNS rebinding (`localhost`, direct LAN/VPN IPs, and optional `REGAL_ALLOWED_HOSTS`).
+* Admin endpoints (`/api/config`, `/api/reveal/*`, `/api/delete/*`, `/api/delete-batch`, `/api/upload`, `/api/rescan`, and `/api/lookup/*`) are restricted to `localhost`.
 * Mutating API routes enforce CSRF checks (`Sec-Fetch-Site`, `Origin`, `Referer`).
 * Do **not** expose port `8765` directly to the public internet — use a VPN (such as WireGuard or Tailscale) for remote access. See [SECURITY.md](SECURITY.md) for details.
+
+---
+
+## Credits & Integrations
+
+* **[KOReader](https://github.com/koreader/koreader)** — Open-source e-book reader supported via OPDS & KOSync.
+* **[Open Library](https://openlibrary.org/)** & **Apple Books Search API** — Optional online metadata and cover lookup.
+* **[Media DNA](https://github.com/Ybbsed/media-dna)** — Optional local cross-media analytics companion (integrates with Regal's `/api/state`).
 
 ---
 
