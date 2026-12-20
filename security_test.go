@@ -167,6 +167,7 @@ func TestLookupApplyPartialUpdateAndCopyOnWrite(t *testing.T) {
 
 	// Send only title; series must NOT be cleared, and old b2 pointer must not be mutated in-place.
 	req := httptest.NewRequest(http.MethodPost, "/api/lookup/apply", strings.NewReader(`{"items":[{"bookId":"b1","title":"New Title"}]}`))
+	req.RemoteAddr = "127.0.0.1:12345"
 	rr := httptest.NewRecorder()
 	handleAPILookupApply(rr, req)
 	if rr.Code != http.StatusOK {

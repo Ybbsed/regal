@@ -3,8 +3,10 @@ package main
 import (
 	"archive/zip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -13,6 +15,45 @@ import (
 	"strings"
 	"time"
 )
+
+func extractHostname(hostHeader string) string {
+	h := strings.TrimSpace(hostHeader)
+	if h == "" {
+		return ""
+	}
+	if host, _, err := net.SplitHostPort(h); err == nil {
+		return strings.ToLower(strings.Trim(host, "[]"))
+	}
+	return strings.ToLower(strings.Trim(h, "[]"))
+}
+
+func isAllowedHost(hostHeader string) bool {
+	h := extractHostname(hostHeader)
+	if h == "" {
+		return false
+	}
+	if h == "localhost" || net.ParseIP(h) != nil {
+		return true
+	}
+	for _, extra := range strings.Split(os.Getenv("REGAL_ALLOWED_HOSTS"), ",") {
+		if e := strings.ToLower(strings.TrimSpace(extra)); e != "" && h == e {
+			return true
+		}
+	}
+	return false
+}
+
+// hostGuard verhindert DNS-Rebinding: erlaubt nur localhost, direkte IPs (LAN/VPN)
+// sowie explizit ueber REGAL_ALLOWED_HOSTS freigegebene Hostnamen.
+func hostGuard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !isAllowedHost(r.Host) {
+			http.Error(w, "forbidden: invalid host", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
 
 // csrfGuard blockiert mutierende /api/*-Aufrufe fremder Origins (CSRF). Same-Origin
 // (Origin/Referer-Host == Host-Header) und Clients ohne Origin/Referer (curl) sind erlaubt.
@@ -168,6 +209,10 @@ func handleAPIPosAll(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleAPIRescan(w http.ResponseWriter, r *http.Request) {
+	if !isLoopbackRequest(r) {
+		http.Error(w, "nur lokal am PC verfuegbar", http.StatusForbidden)
+		return
+	}
 	rescanLibrary()
 	writeStateJSON(w)
 }
@@ -500,7 +545,18 @@ func handleAPIConfig(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleAPIUpload(w http.ResponseWriter, r *http.Request) {
+	if !isLoopbackRequest(r) {
+		http.Error(w, "nur lokal am PC verfuegbar", http.StatusForbidden)
+		return
+	}
+	const maxUploadSize = 512 << 20 // 512 MB
+	r.Body = http.MaxBytesReader(w, r.Body, maxUploadSize)
 	if err := r.ParseMultipartForm(64 << 20); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			http.Error(w, "upload too large (max 512 MB)", http.StatusRequestEntityTooLarge)
+			return
+		}
 		http.Error(w, "upload failed", http.StatusBadRequest)
 		return
 	}

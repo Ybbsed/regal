@@ -457,7 +457,10 @@ func isAllowedCoverURL(raw string) bool {
 		return false
 	}
 	host := strings.ToLower(u.Hostname())
-	for _, s := range []string{".mzstatic.com", ".apple.com", ".openlibrary.org", ".archive.org", ".googleapis.com"} {
+	if host == "books.googleapis.com" {
+		return true
+	}
+	for _, s := range []string{".mzstatic.com", ".apple.com", ".openlibrary.org", ".archive.org"} {
 		if host == strings.TrimPrefix(s, ".") || strings.HasSuffix(host, s) {
 			return true
 		}
@@ -492,6 +495,10 @@ func downloadRemoteCover(rawURL string) ([]byte, error) {
 // ---------------- HTTP Handlers ----------------
 
 func handleAPILookupSearch(w http.ResponseWriter, r *http.Request) {
+	if !isLoopbackRequest(r) {
+		http.Error(w, "nur lokal am PC verfuegbar", http.StatusForbidden)
+		return
+	}
 	var req struct {
 		BookID string `json:"bookId"`
 		Query  string `json:"query"`
@@ -523,6 +530,10 @@ func handleAPILookupSearch(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleAPILookupScan(w http.ResponseWriter, r *http.Request) {
+	if !isLoopbackRequest(r) {
+		http.Error(w, "nur lokal am PC verfuegbar", http.StatusForbidden)
+		return
+	}
 	var req struct {
 		Mode  string `json:"mode"`
 		Query string `json:"query"`
@@ -653,6 +664,10 @@ func repairBooksLocked() {
 }
 
 func handleAPILookupApply(w http.ResponseWriter, r *http.Request) {
+	if !isLoopbackRequest(r) {
+		http.Error(w, "nur lokal am PC verfuegbar", http.StatusForbidden)
+		return
+	}
 	var req struct {
 		Items []struct {
 			BookID      string  `json:"bookId"`

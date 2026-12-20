@@ -21,7 +21,7 @@ func checkKOSyncAuth(r *http.Request) bool {
 
 	userOK := subtle.ConstantTimeCompare([]byte(hu), []byte(u))
 	if stored == "" {
-		return userOK == 1
+		return false
 	}
 	// KOReader sendet md5(Passwort); als Fallback wird auch Klartext akzeptiert.
 	// Beide Vergleiche laufen immer, konstantzeitig und gegen den gespeicherten Hash.
